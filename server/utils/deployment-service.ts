@@ -1,0 +1,224 @@
+import { eq } from "drizzle-orm";
+import { mkdir, writeFile, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { exec } from "node:child_process";
+import { promisify } from "node:util";
+
+const execAsync = promisify(exec);
+
+// Base directory for all app deployments (should be mounted in Docker)
+const APPS_BASE_DIR = process.env.APPS_DIR || "/apps";
+
+/**
+ * Get the deployment directory for an app
+ */
+function getAppDir(appId: string): string {
+  return join(APPS_BASE_DIR, appId);
+}
+
+/**
+ * Get the docker-compose file path for an app
+ */
+function getComposeFilePath(appId: string): string {
+  return join(getAppDir(appId), "docker-compose.yml");
+}
+
+/**
+ * Fetch app with all its services and relations
+ */
+async function fetchAppWithServices(appId: string): Promise<AppWithServices> {
+  const app = await db.query.apps.findFirst({
+    where: eq(tables.apps.id, appId),
+    with: {
+      services: {
+        with: {
+          ports: true,
+          volumes: true,
+          envVars: true,
+          networks: true,
+          dependencies: true,
+        },
+      },
+    },
+  });
+
+  if (!app) {
+    throw new Error(`App with ID ${appId} not found`);
+  }
+
+  return app as AppWithServices;
+}
+
+/**
+ * Update app status in database
+ */
+async function updateAppStatus(
+  appId: string,
+  status: "idle" | "deploying" | "running" | "stopping" | "stopped" | "failed",
+  error?: string
+) {
+  await db
+    .update(tables.apps)
+    .set({
+      status,
+      lastError: error || null,
+      ...(status === "running" ? { lastDeployedAt: new Date().toISOString() } : {}),
+    })
+    .where(eq(tables.apps.id, appId));
+}
+
+/**
+ * Deploy an application (ATOMIC operation)
+ */
+export async function deployApp(appId: string): Promise<{ success: true; message: string }> {
+  const appDir = getAppDir(appId);
+  const composePath = getComposeFilePath(appId);
+
+  try {
+    // 1. Update status to deploying
+    await updateAppStatus(appId, "deploying");
+
+    // 2. Fetch app configuration from DB (source of truth)
+    const app = await fetchAppWithServices(appId);
+
+    // 3. Validate app configuration
+    const validation = validateAppForDeployment(app);
+    if (!validation.valid) {
+      const errorMessages = validation.errors.map(e => `${e.field}: ${e.message}`).join(", ");
+      throw new Error(`Validation failed: ${errorMessages}`);
+    }
+
+    // 4. Check for circular dependencies
+    const circularCheck = checkCircularDependencies(app);
+    if (!circularCheck.valid) {
+      const errorMessages = circularCheck.errors.map(e => e.message).join(", ");
+      throw new Error(`Circular dependency detected: ${errorMessages}`);
+    }
+
+    // 5. Generate docker-compose content
+    const composeContent = generateDockerCompose(app);
+
+    // 6. Create app directory if it doesn't exist
+    await mkdir(appDir, { recursive: true });
+
+    // 7. Write docker-compose.yml
+    await writeFile(composePath, composeContent, "utf-8");
+
+    // 8. Run docker compose up -d
+    const { stdout, stderr } = await execAsync(
+      `docker compose -f ${composePath} up -d`,
+      { cwd: appDir }
+    );
+
+    console.log("Docker compose output:", stdout);
+    if (stderr) console.error("Docker compose stderr:", stderr);
+
+    // 9. Update status to running
+    await updateAppStatus(appId, "running");
+
+    return {
+      success: true,
+      message: `App ${app.name} deployed successfully`,
+    };
+  } catch (error) {
+    // Atomic cleanup: if deployment fails, clean up and mark as failed
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+
+    try {
+      // Try to clean up the directory
+      await rm(appDir, { recursive: true, force: true });
+    } catch (cleanupError) {
+      console.error("Cleanup failed:", cleanupError);
+    }
+
+    // Update DB status to failed
+    await updateAppStatus(appId, "failed", errorMessage);
+
+    throw new Error(`Deployment failed: ${errorMessage}`);
+  }
+}
+
+/**
+ * Stop an application
+ */
+export async function stopApp(appId: string): Promise<{ success: true; message: string }> {
+  const appDir = getAppDir(appId);
+  const composePath = getComposeFilePath(appId);
+
+  try {
+    // 1. Update status to stopping
+    await updateAppStatus(appId, "stopping");
+
+    // 2. Run docker compose down
+    const { stdout, stderr } = await execAsync(
+      `docker compose -f ${composePath} down`,
+      { cwd: appDir }
+    );
+
+    console.log("Docker compose down output:", stdout);
+    if (stderr) console.error("Docker compose down stderr:", stderr);
+
+    // 3. Remove directory
+    await rm(appDir, { recursive: true, force: true });
+
+    // 4. Update status to stopped
+    await updateAppStatus(appId, "stopped");
+
+    return {
+      success: true,
+      message: "App stopped successfully",
+    };
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    await updateAppStatus(appId, "failed", errorMessage);
+    throw new Error(`Stop failed: ${errorMessage}`);
+  }
+}
+
+/**
+ * Restart an application (redeploy)
+ */
+export async function restartApp(appId: string): Promise<{ success: true; message: string }> {
+  try {
+    // Stop first (if running)
+    const app = await db.query.apps.findFirst({
+      where: eq(tables.apps.id, appId),
+    });
+
+    if (app?.status === "running") {
+      await stopApp(appId);
+    }
+
+    // Then deploy
+    return await deployApp(appId);
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    throw new Error(`Restart failed: ${errorMessage}`);
+  }
+}
+
+/**
+ * Get app logs
+ */
+export async function getAppLogs(
+  appId: string,
+  options?: { tail?: number; follow?: boolean }
+): Promise<string> {
+  const composePath = getComposeFilePath(appId);
+  const appDir = getAppDir(appId);
+
+  try {
+    const tailFlag = options?.tail ? `--tail=${options.tail}` : "";
+    const followFlag = options?.follow ? "-f" : "";
+
+    const { stdout } = await execAsync(
+      `docker compose -f ${composePath} logs ${tailFlag} ${followFlag}`.trim(),
+      { cwd: appDir }
+    );
+
+    return stdout;
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    throw new Error(`Failed to get logs: ${errorMessage}`);
+  }
+}
