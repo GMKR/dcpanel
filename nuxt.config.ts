@@ -2,7 +2,7 @@
 export default defineNuxtConfig({
   compatibilityDate: '2025-11-14',
   devtools: { enabled: true },
-  modules: ['@nuxt/eslint', '@nuxt/ui'],
+  modules: ['@nuxt/eslint', '@nuxt/ui', '@vueuse/nuxt'],
   css: ['~/assets/css/main.css'],
   $development: {
     runtimeConfig: {

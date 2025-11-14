@@ -6,12 +6,21 @@ export const appRelations = relations(apps, ({ many }) => ({
   services: many(services),
 }))
 
-export const serviceRelations = relations(services, ({ many }) => ({
+export const serviceRelations = relations(services, ({ many, one }) => ({
+  app: one(apps, {
+    fields: [services.appId],
+    references: [apps.id],
+  }),
   ports: many(servicePorts),
   volumes: many(serviceVolumes),
   envVars: many(serviceEnvVars),
   networks: many(serviceNetworks),
-  dependencies: many(serviceDependencies),
+  dependencies: many(serviceDependencies, {
+    relationName: 'master',
+  }),
+  dependencyServices: many(serviceDependencies, {
+    relationName: 'slave',
+  }),
 }))
 
 export const servicePortRelations = relations(servicePorts, ({ one }) => ({
@@ -47,10 +56,12 @@ export const serviceDependencyRelations = relations(serviceDependencies, ({ one 
   service: one(services, {
     fields: [serviceDependencies.serviceId],
     references: [services.id],
+    relationName: 'master',
   }),
   dependencyService: one(services, {
     fields: [serviceDependencies.dependencyServiceId],
-    references: [services.id],
+    references: [services.id], 
+    relationName: 'slave',
   }),
 }))
 

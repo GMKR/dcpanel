@@ -1,5 +1,12 @@
 import * as z from 'zod';
 
+export const PaginationQuerySchema = z.object({
+  page: z.coerce.number().int().positive().default(1),
+  limit: z.coerce.number().int().positive().default(10),
+  search: z.string().optional(),
+});
+export type PaginationQuery = z.input<typeof PaginationQuerySchema>;
+
 export const ContainerRestartPolicySchema = z.enum([
   "no",
   "always",
