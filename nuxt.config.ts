@@ -3,22 +3,26 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-11-14',
   devtools: { enabled: true },
   modules: ['@nuxt/eslint', '@nuxt/ui'],
+  css: ['~/assets/css/main.css'],
   $development: {
     runtimeConfig: {
       database: {
-        url: "./data/db.sqlite",
+        url: "file:.data/db.sqlite",
         logger: true,
       }
     }
   },
   runtimeConfig: {
     database: {
-      url: process.env.DATABASE_URL,
-      logger: process.env.DATABASE_LOGGER === 'true',
+      url: "",
+      logger: false,
     },
     user: {
       username: "admin",
       password: "admin",
     }
+  },
+  experimental: {
+    typedPages: true,
   }
 })
