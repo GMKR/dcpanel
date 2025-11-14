@@ -8,7 +8,7 @@ Nuxt.js (v4) TypeScript application with SQLite database and Nuxt UI 4
 - **Auth:** basic auth
 - **State:** `@tanstack/vue-query` + Zod validation
 - **Tools:** ESLint, Lucide Icons
-- **Package Manager:** bun
+- **Package Manager:** pnpm
 
 ### Coding Style & Patterns
 
@@ -256,7 +256,7 @@ with: {
 - Manually call `queryClient.invalidateQueries()` (auto-invalidation handles this)
 - **Use `ref()` for template references (use `useTemplateRef("name")` instead)**
 - **Use `modelValue` prop + `update:modelValue` emit (use `defineModel()` instead)**
-- **NEVER** run `bun dev` or `bun build` (user manages these)
+- **NEVER** run `pnpm dev` or `pnpm build` (user manages these)
 - **NEVER** generate database migrations with `drizzle-kit` (user handles deployment migrations)
 
 **❌ Zod Anti-Patterns:**
@@ -532,8 +532,8 @@ z.string().email("Valid email is required")
 
 ### Development Workflow
 
-**Package Manager:** bun only
-- `bun install`, `bun add <package>` (ask user first before adding new deps)
+**Package Manager:** pnpm only
+- `pnpm install`, `pnpm add <package>` (ask user first before adding new deps)
 
 **Commit Messages:** Conventional Commits format
 ```
@@ -547,21 +547,21 @@ z.string().email("Valid email is required")
 **Example:** `feat(auth): add password reset functionality`
 
 **Scripts:**
-- `bun dev` - Development server (**NEVER run this - user manages server**)
-- `bun build` - Production build (**NEVER run this - user manages builds**)
-- `bun lint:fix` - Fix linting issues (**USE as needed**)
-- `bun typecheck` - Type checking (**USE as needed - run `bun nuxt prepare` first**)
-- `bun nuxt prepare` - Generate types and imports (**USE when auto-imports are missing**)
+- `pnpm dev` - Development server (**NEVER run this - user manages server**)
+- `pnpm build` - Production build (**NEVER run this - user manages builds**)
+- `pnpm lint:fix` - Fix linting issues (**USE as needed**)
+- `pnpm typecheck` - Type checking (**USE as needed - run `pnpm nuxt prepare` first**)
+- `pnpm nuxt prepare` - Generate types and imports (**USE when auto-imports are missing**)
 
 **Testing/Debugging Workflow:**
 ```bash
 # Always run after significant API changes
-bun nuxt prepare  # Generate types first
-bun typecheck     # Catch TypeScript errors
-bun lint:fix      # Fix ESLint issues
+pnpm nuxt prepare  # Generate types first
+pnpm typecheck     # Catch TypeScript errors
+pnpm lint:fix      # Fix ESLint issues
 
 # Common errors to watch for:
-# - "Cannot find module" errors → run bun nuxt prepare first
+# - "Cannot find module" errors → run pnpm nuxt prepare first
 # - "Cannot find name 'getValidatedBody'" → use readValidatedBody
 # - "Property 'role' does not exist on type 'never'" → check relations.ts for correct names
 # - "No overload matches this call" with inArray → filter null values first
@@ -580,8 +580,8 @@ bun lint:fix      # Fix ESLint issues
 # Replace inline enums with imported database enum schemas
 
 # 4. Verify type safety
-bun nuxt prepare  # Generate types
-bun typecheck     # Verify no TypeScript errors
+pnpm nuxt prepare  # Generate types
+pnpm typecheck     # Verify no TypeScript errors
 
 # 5. Test runtime validation
 # Verify Zod schemas work correctly with valid/invalid data
@@ -597,10 +597,10 @@ bun typecheck     # Verify no TypeScript errors
 - **Error Prevention**: Invalid enum values caught at runtime
 
 **Database:** Drizzle migrations in `drizzle.config.ts`
-- **NEVER** generate database migrations using `drizzle-kit` or commands like `bun db:generate`/`bun db:migrate`
+- **NEVER** generate database migrations using `drizzle-kit` or commands like `pnpm db:generate`/`pnpm db:migrate`
 - User will generate migrations manually when needed for deployment
 - Database schema changes are sufficient for development - migrations only needed for production deployment
-- Use `bun db:push` for rapid prototyping only
+- Use `pnpm db:push` for rapid prototyping only
 
 **Shared Directory:** `shared/` available to both frontend/backend with full TypeScript support
 
@@ -609,8 +609,8 @@ bun typecheck     # Verify no TypeScript errors
 - Server utilities from `server/utils/` are auto-imported in server-side code
 - Shared utilities and types from `shared/` are auto-imported in both server and app contexts
 - Types generated in `.nuxt/` directory
-- **Critical**: Run `bun nuxt prepare` to regenerate auto-imports after adding new files or when imports are missing
-- **Import Errors**: If getting "Cannot find module" errors, always run `bun nuxt prepare` first
+- **Critical**: Run `pnpm nuxt prepare` to regenerate auto-imports after adding new files or when imports are missing
+- **Import Errors**: If getting "Cannot find module" errors, always run `pnpm nuxt prepare` first
 
 **Type Inference:** End-to-end type safety from database to UI
 - Shared Zod schemas in `shared/types/` generate TypeScript types

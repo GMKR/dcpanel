@@ -1,23 +1,19 @@
 <script setup lang="ts">
-import { useMutation, useQueryClient } from '@tanstack/vue-query'
-import { createService, updateService } from '~/composables/useServices'
-import type { AppResponse } from '~/composables/useApps'
-import type { ServiceCreateBody } from '../../../shared/types/apps.zod'
+import type { FormSubmitEvent } from "@nuxt/ui";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 
 const props = defineProps<{
-  appId: string
-  service?: AppResponse['services'][0]
-}>()
+  appId: string;
+  service?: AppResponse["services"][number];
+}>();
 
-const emit = defineEmits<{
-  close: []
-  success: []
-}>()
+const emits = defineEmits<{
+  success: [CreateServiceResponse | UpdateServiceResponse];
+}>();
 
-const queryClient = useQueryClient()
+const queryClient = useQueryClient();
 
-// Form state
-const state = reactive<ServiceCreateBody>({
+const state = reactive<Partial<ServiceCreateBody | ServiceUpdateBody>>({
   name: props.service?.name || "",
   image: props.service?.image || "",
   restartPolicy: props.service?.restartPolicy || "on-failure",
@@ -31,37 +27,38 @@ const state = reactive<ServiceCreateBody>({
   healthCheck: props.service?.healthCheck || undefined,
 });
 
-// Mutations
+const validationSchema = computed(() => {
+  return props.service ? ServiceUpdateBodySchema : ServiceCreateBodySchema;
+});
+
 const { mutate: create, isPending: isCreating } = useMutation({
   mutationFn: (data: ServiceCreateBody) => createService(props.appId, data),
-  onSuccess: () => {
+  onSuccess: (data) => {
     queryClient.invalidateQueries({ queryKey: ["apps", props.appId] });
-    emit("success");
-    emit("close");
+    emits("success", data);
   },
 });
 
 const { mutate: update, isPending: isUpdating } = useMutation({
-  mutationFn: (data: ServiceCreateBody) => {
+  mutationFn: (data: ServiceUpdateBody) => {
     if (!props.service) throw new Error("No service to update");
     return updateService(props.appId, props.service.id, data);
   },
-  onSuccess: () => {
+  onSuccess: (data) => {
     queryClient.invalidateQueries({ queryKey: ["apps", props.appId] });
-    emit("success");
-    emit("close");
+    emits("success", data);
   },
 });
 
-const handleSubmit = () => {
+const onSubmit = (event: FormSubmitEvent<ServiceCreateBody | ServiceUpdateBody>) => {
   if (props.service) {
-    update(state);
+    update(event.data);
   } else {
-    create(state);
+    create(event.data as ServiceCreateBody);
   }
 };
 
-const isPending = computed(() => isCreating || isUpdating);
+const isPending = computed(() => isCreating.value || isUpdating.value);
 
 // Port management
 const addPort = () => {
@@ -104,171 +101,154 @@ const addVolume = () => {
 const removeVolume = (index: number) => {
   state.volumes?.splice(index, 1);
 };
+
+const restartPolicyOptions = [
+  { label: "No", value: "no" },
+  { label: "Always", value: "always" },
+  { label: "On Failure", value: "on-failure" },
+  { label: "Unless Stopped", value: "unless-stopped" },
+];
+
+const volumeTypeOptions = [
+  { label: "Volume", value: "volume" },
+  { label: "Bind", value: "bind" },
+  { label: "tmpfs", value: "tmpfs" },
+];
+
+const protocolOptions = [
+  { label: "TCP", value: "tcp" },
+  { label: "UDP", value: "udp" },
+];
 </script>
 
 <template>
-  <div class="p-6 max-h-[80vh] overflow-y-auto">
-    <div class="flex justify-between items-center mb-6">
-      <h2 class="text-xl font-bold text-gray-900">
-        {{ service ? 'Edit Service' : 'Add Service' }}
-      </h2>
-      <button @click="emit('close')" class="text-gray-400 hover:text-gray-600">
-        <UIcon name="i-heroicons-x-mark" class="w-6 h-6" />
-      </button>
+  <UForm class="space-y-6" :schema="validationSchema" :state="state" @submit="onSubmit">
+    <!-- Basic Info -->
+    <div class="space-y-4">
+      <h3 class="text-sm font-semibold text-gray-900">Basic Information</h3>
+
+      <UFormField label="Service Name" required>
+        <UInput v-model="state.name" placeholder="my-service" required autofocus />
+      </UFormField>
+
+      <UFormField label="Docker Image" required>
+        <UInput v-model="state.image" placeholder="nginx:latest" required />
+      </UFormField>
+
+      <UFormField label="Restart Policy">
+        <USelectMenu v-model="state.restartPolicy" :items="restartPolicyOptions" value-key="value" />
+      </UFormField>
+
+      <UFormField label="Command (optional)">
+        <UInput v-model="state.command" placeholder="npm start" />
+      </UFormField>
     </div>
 
-    <form @submit.prevent="handleSubmit" class="space-y-6">
-      <!-- Basic Info -->
-      <div class="space-y-4">
-        <h3 class="text-sm font-semibold text-gray-900">Basic Information</h3>
-
-        <UFormField label="Service Name" required>
-          <UInput v-model="state.name" placeholder="my-service" />
-        </UFormField>
-
-        <UFormField label="Docker Image" required>
-          <UInput v-model="state.image" placeholder="nginx:latest" />
-        </UFormField>
-
-        <UFormField label="Restart Policy">
-          <USelect
-            v-model="state.restartPolicy"
-            :options="[
-              { label: 'No', value: 'no' },
-              { label: 'Always', value: 'always' },
-              { label: 'On Failure', value: 'on-failure' },
-              { label: 'Unless Stopped', value: 'unless-stopped' }
-            ]"
-          />
-        </UFormField>
-
-        <UFormField label="Command (optional)">
-          <UInput v-model="state.command" placeholder="npm start" />
-        </UFormField>
+    <!-- Ports -->
+    <div class="space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-sm font-semibold text-gray-900">Ports</h3>
+        <UButton size="xs" color="neutral" variant="subtle" icon="i-heroicons-plus" @click="addPort">
+          Add Port
+        </UButton>
       </div>
 
-      <!-- Ports -->
-      <div class="space-y-4">
-        <div class="flex justify-between items-center">
-          <h3 class="text-sm font-semibold text-gray-900">Ports</h3>
-          <UButton size="xs" color="gray" variant="soft" icon="i-heroicons-plus" @click="addPort">
-            Add Port
-          </UButton>
-        </div>
+      <div v-for="(port, index) in state.ports" :key="index" class="flex gap-2 items-start">
+        <UFormField label="Container Port" class="flex-1">
+          <UInput v-model.number="port.containerPort" type="number" min="1" max="65535" />
+        </UFormField>
+        <UFormField label="Host Port" class="flex-1">
+          <UInput v-model.number="port.hostPort" type="number" min="1" max="65535" placeholder="Auto" />
+        </UFormField>
+        <UFormField label="Protocol" class="w-24">
+          <USelectMenu v-model="port.protocol" :items="protocolOptions" value-key="value" />
+        </UFormField>
+        <UButton
+          size="sm"
+          color="error"
+          variant="subtle"
+          icon="i-heroicons-trash"
+          class="mt-6"
+          @click="removePort(index)"
+        />
+      </div>
+    </div>
 
-        <div v-for="(port, index) in state.ports" :key="index" class="flex gap-2 items-start">
-          <UFormField label="Container Port" class="flex-1">
-            <UInput v-model.number="port.containerPort" type="number" min="1" max="65535" />
+    <!-- Environment Variables -->
+    <div class="space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-sm font-semibold text-gray-900">Environment Variables</h3>
+        <UButton size="xs" color="neutral" variant="subtle" icon="i-heroicons-plus" @click="addEnvVar">
+          Add Variable
+        </UButton>
+      </div>
+
+      <div v-for="(envVar, index) in state.envVars" :key="index" class="flex gap-2 items-start">
+        <UFormField label="Key" class="flex-1">
+          <UInput v-model="envVar.key" placeholder="DATABASE_URL" />
+        </UFormField>
+        <UFormField label="Value" class="flex-1">
+          <UInput v-model="envVar.value" placeholder="postgres://..." :type="envVar.isSecret ? 'password' : 'text'" />
+        </UFormField>
+        <UFormField label="Secret" class="w-20">
+          <UCheckbox v-model="envVar.isSecret" class="mt-2" />
+        </UFormField>
+        <UButton
+          size="sm"
+          color="error"
+          variant="subtle"
+          icon="i-heroicons-trash"
+          class="mt-6"
+          @click="removeEnvVar(index)"
+        />
+      </div>
+    </div>
+
+    <!-- Volumes -->
+    <div class="space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-sm font-semibold text-gray-900">Volumes</h3>
+        <UButton size="xs" color="neutral" variant="subtle" icon="i-heroicons-plus" @click="addVolume">
+          Add Volume
+        </UButton>
+      </div>
+
+      <div v-for="(volume, index) in state.volumes" :key="index" class="space-y-2 p-3 border border-gray-200 rounded-lg">
+        <div class="flex gap-2">
+          <UFormField label="Name" class="flex-1">
+            <UInput v-model="volume.name" placeholder="data" />
           </UFormField>
-          <UFormField label="Host Port" class="flex-1">
-            <UInput v-model.number="port.hostPort" type="number" min="1" max="65535" placeholder="Auto" />
-          </UFormField>
-          <UFormField label="Protocol" class="w-24">
-            <USelect
-              v-model="port.protocol"
-              :options="[
-                { label: 'TCP', value: 'tcp' },
-                { label: 'UDP', value: 'udp' }
-              ]"
-            />
+          <UFormField label="Type" class="w-32">
+            <USelectMenu v-model="volume.type" :items="volumeTypeOptions" value-key="value" />
           </UFormField>
           <UButton
             size="sm"
-            color="red"
-            variant="soft"
+            color="error"
+            variant="subtle"
             icon="i-heroicons-trash"
-            @click="removePort(index)"
             class="mt-6"
+            @click="removeVolume(index)"
           />
         </div>
-      </div>
-
-      <!-- Environment Variables -->
-      <div class="space-y-4">
-        <div class="flex justify-between items-center">
-          <h3 class="text-sm font-semibold text-gray-900">Environment Variables</h3>
-          <UButton size="xs" color="gray" variant="soft" icon="i-heroicons-plus" @click="addEnvVar">
-            Add Variable
-          </UButton>
-        </div>
-
-        <div v-for="(envVar, index) in state.envVars" :key="index" class="flex gap-2 items-start">
-          <UFormField label="Key" class="flex-1">
-            <UInput v-model="envVar.key" placeholder="DATABASE_URL" />
+        <div class="flex gap-2">
+          <UFormField label="Source" class="flex-1">
+            <UInput v-model="volume.source" placeholder="/host/path or volume-name" />
           </UFormField>
-          <UFormField label="Value" class="flex-1">
-            <UInput v-model="envVar.value" placeholder="postgres://..." :type="envVar.isSecret ? 'password' : 'text'" />
+          <UFormField label="Target" class="flex-1">
+            <UInput v-model="volume.target" placeholder="/container/path" />
           </UFormField>
-          <UFormField label="Secret" class="w-20">
-            <UCheckbox v-model="envVar.isSecret" class="mt-2" />
+          <UFormField label="Read Only" class="w-24">
+            <UCheckbox v-model="volume.readOnly" class="mt-2" />
           </UFormField>
-          <UButton
-            size="sm"
-            color="red"
-            variant="soft"
-            icon="i-heroicons-trash"
-            @click="removeEnvVar(index)"
-            class="mt-6"
-          />
         </div>
       </div>
+    </div>
 
-      <!-- Volumes -->
-      <div class="space-y-4">
-        <div class="flex justify-between items-center">
-          <h3 class="text-sm font-semibold text-gray-900">Volumes</h3>
-          <UButton size="xs" color="gray" variant="soft" icon="i-heroicons-plus" @click="addVolume">
-            Add Volume
-          </UButton>
-        </div>
-
-        <div v-for="(volume, index) in state.volumes" :key="index" class="space-y-2 p-3 border border-gray-200 rounded-lg">
-          <div class="flex gap-2">
-            <UFormField label="Name" class="flex-1">
-              <UInput v-model="volume.name" placeholder="data" />
-            </UFormField>
-            <UFormField label="Type" class="w-32">
-              <USelect
-                v-model="volume.type"
-                :options="[
-                  { label: 'Volume', value: 'volume' },
-                  { label: 'Bind', value: 'bind' },
-                  { label: 'tmpfs', value: 'tmpfs' }
-                ]"
-              />
-            </UFormField>
-            <UButton
-              size="sm"
-              color="red"
-              variant="soft"
-              icon="i-heroicons-trash"
-              @click="removeVolume(index)"
-              class="mt-6"
-            />
-          </div>
-          <div class="flex gap-2">
-            <UFormField label="Source" class="flex-1">
-              <UInput v-model="volume.source" placeholder="/host/path or volume-name" />
-            </UFormField>
-            <UFormField label="Target" class="flex-1">
-              <UInput v-model="volume.target" placeholder="/container/path" />
-            </UFormField>
-            <UFormField label="Read Only" class="w-24">
-              <UCheckbox v-model="volume.readOnly" class="mt-2" />
-            </UFormField>
-          </div>
-        </div>
-      </div>
-
-      <!-- Actions -->
-      <div class="flex justify-end space-x-3 pt-4 border-t border-gray-200">
-        <UButton color="gray" variant="soft" @click="emit('close')" :disabled="isPending">
-          Cancel
-        </UButton>
-        <UButton type="submit" color="primary" :loading="isPending">
-          {{ service ? 'Update Service' : 'Create Service' }}
-        </UButton>
-      </div>
-    </form>
-  </div>
+    <!-- Actions -->
+    <div class="flex justify-end gap-3">
+      <UButton type="submit" color="primary" :loading="isPending">
+        {{ service ? "Update Service" : "Create Service" }}
+      </UButton>
+    </div>
+  </UForm>
 </template>

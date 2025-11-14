@@ -2,14 +2,14 @@
 import { Handle, Position } from '@vue-flow/core'
 import type { AppResponse } from '~/composables/useApps'
 
-const props = defineProps<{
-  data: AppResponse['services'][0]
-}>()
+defineProps<{
+  data: AppResponse["services"][0];
+}>();
 
-const emit = defineEmits<{
-  edit: []
-  delete: []
-}>()
+const emits = defineEmits<{
+  edit: [];
+  delete: [];
+}>();
 
 const getStatusColor = (status?: string) => {
   switch (status) {
@@ -38,20 +38,22 @@ const getStatusColor = (status?: string) => {
           <h3 class="font-semibold text-gray-900 truncate">{{ data.name }}</h3>
         </div>
         <div class="flex items-center space-x-1">
-          <button
-            @click.stop="emit('edit')"
-            class="p-1 hover:bg-gray-200 rounded transition-colors"
+          <UButton
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            icon="i-heroicons-pencil-square"
             title="Edit service"
-          >
-            <UIcon name="i-heroicons-pencil-square" class="w-4 h-4 text-gray-600" />
-          </button>
-          <button
-            @click.stop="emit('delete')"
-            class="p-1 hover:bg-red-100 rounded transition-colors"
+            @click.stop="emits('edit')"
+          />
+          <UButton
+            color="error"
+            variant="ghost"
+            size="xs"
+            icon="i-heroicons-trash"
             title="Delete service"
-          >
-            <UIcon name="i-heroicons-trash" class="w-4 h-4 text-red-600" />
-          </button>
+            @click.stop="emits('delete')"
+          />
         </div>
       </div>
     </div>
@@ -71,16 +73,16 @@ const getStatusColor = (status?: string) => {
           <UBadge
             v-for="port in data.ports.slice(0, 3)"
             :key="port.id"
-            color="blue"
-            variant="soft"
+            color="primary"
+            variant="subtle"
             size="xs"
           >
             {{ port.hostPort || port.containerPort }}:{{ port.containerPort }}
           </UBadge>
           <UBadge
             v-if="data.ports.length > 3"
-            color="gray"
-            variant="soft"
+            color="neutral"
+            variant="subtle"
             size="xs"
           >
             +{{ data.ports.length - 3 }}

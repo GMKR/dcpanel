@@ -8,12 +8,11 @@ import { fetchApp, deployApp, restartApp, stopApp } from '~/composables/useApps'
 import { deleteService } from '~/composables/useServices'
 import { useCanvas } from '~/composables/useCanvas'
 import ServiceNode from '~/components/canvas/ServiceNode.vue'
-import ServiceForm from '~/components/canvas/ServiceForm.vue'
 
 const appId = useRouteParams<string>("id");
 
 // Fetch app data
-const { data: app, suspense } = useQuery({
+const { data: app, suspense, isLoading, error } = useQuery({
   queryKey: ["apps", appId],
   queryFn: () => fetchApp(appId.value),
   refetchInterval: 5000, // Poll every 5 seconds
@@ -42,14 +41,14 @@ onNodeDragStop((event) => {
 
 // Service management
 const queryClient = useQueryClient()
-const selectedService = ref<string | null>(null)
-const showServiceModal = ref(false)
 const showDeleteConfirm = ref(false)
 const serviceToDelete = ref<string | null>(null)
+const showEditModal = ref(false)
+const serviceToEdit = ref<string | null>(null)
 
 const handleEditService = (serviceId: string) => {
-  selectedService.value = serviceId
-  showServiceModal.value = true
+  serviceToEdit.value = serviceId
+  showEditModal.value = true
 }
 
 const handleDeleteService = (serviceId: string) => {
@@ -70,6 +69,11 @@ const confirmDelete = () => {
   if (serviceToDelete.value) {
     removeService(serviceToDelete.value);
   }
+};
+
+const handleServiceSuccess = () => {
+  queryClient.invalidateQueries({ queryKey: ["apps", appId.value] });
+  showEditModal.value = false;
 };
 
 // App controls
@@ -121,7 +125,7 @@ const nodeTypes = {
         <!-- App Controls -->
         <div v-if="app" class="flex items-center space-x-2">
           <UBadge
-            :color="app.status === 'running' ? 'green' : app.status === 'failed' ? 'red' : app.status === 'deploying' ? 'blue' : 'gray'"
+            :color="app.status === 'running' ? 'success' : app.status === 'failed' ? 'error' : app.status === 'deploying' ? 'primary' : 'neutral'"
             size="lg"
           >
             {{ app.status }}
@@ -129,7 +133,7 @@ const nodeTypes = {
 
           <UButton
             color="primary"
-            variant="soft"
+            variant="subtle"
             icon="i-heroicons-rocket-launch"
             :loading="isDeploying"
             @click="deploy()"
@@ -139,7 +143,7 @@ const nodeTypes = {
 
           <UButton
             color="info"
-            variant="soft"
+            variant="subtle"
             icon="i-heroicons-arrow-path"
             :loading="isRestarting"
             :disabled="app.status !== 'running'"
@@ -150,7 +154,7 @@ const nodeTypes = {
 
           <UButton
             color="error"
-            variant="soft"
+            variant="subtle"
             icon="i-heroicons-stop"
             :loading="isStopping"
             :disabled="app.status !== 'running'"
@@ -159,14 +163,7 @@ const nodeTypes = {
             Stop
           </UButton>
 
-          <UButton
-            color="gray"
-            variant="soft"
-            icon="i-heroicons-plus"
-            @click="() => { selectedService = null; showServiceModal = true; }"
-          >
-            Add Service
-          </UButton>
+          <CanvasServiceCreateButton :app-id="appId" @success="handleServiceSuccess" />
         </div>
       </div>
     </div>
@@ -198,11 +195,11 @@ const nodeTypes = {
         <Controls />
         <MiniMap />
 
-        <template #node-service="{ data, id }">
+        <template #node-service="{ data }">
           <ServiceNode
             :data="data"
-            @edit="handleEditService(id)"
-            @delete="handleDeleteService(id)"
+            @edit="handleEditService(data.id)"
+            @delete="handleDeleteService(data.id)"
           />
         </template>
       </VueFlow>
@@ -217,29 +214,31 @@ const nodeTypes = {
           <h3 class="mt-2 text-sm font-semibold text-gray-900">No services</h3>
           <p class="mt-1 text-sm text-gray-500">Get started by adding a service to your application.</p>
           <div class="mt-6">
-            <UButton
-              color="primary"
-              icon="i-heroicons-plus"
-              @click="() => { selectedService = null; showServiceModal = true; }"
-            >
-              Add Service
-            </UButton>
+            <CanvasServiceCreateButton :app-id="appId" @success="handleServiceSuccess" />
           </div>
         </div>
       </div>
     </div>
 
+    <!-- Edit Service Modal -->
+    <UModal v-model:open="showEditModal" title="Edit Service" description="Update service configuration">
+      <template #body>
+        <CanvasServiceForm
+          v-if="app && serviceToEdit"
+          :app-id="appId"
+          :service="app.services?.find(s => s.id === serviceToEdit)"
+          @success="handleServiceSuccess"
+        />
+      </template>
+    </UModal>
+
     <!-- Delete Confirmation Modal -->
-    <UModal v-model="showDeleteConfirm">
-      <div class="p-6">
-        <h3 class="text-lg font-semibold text-gray-900 mb-4">Delete Service</h3>
-        <p class="text-sm text-gray-600 mb-6">
-          Are you sure you want to delete this service? This action cannot be undone.
-        </p>
-        <div class="flex justify-end space-x-3">
+    <UModal v-model:open="showDeleteConfirm" title="Delete Service" description="Are you sure you want to delete this service? This action cannot be undone.">
+      <template #footer>
+        <div class="flex justify-end gap-3">
           <UButton
-            color="gray"
-            variant="soft"
+            color="neutral"
+            variant="subtle"
             @click="showDeleteConfirm = false"
           >
             Cancel
@@ -252,18 +251,7 @@ const nodeTypes = {
             Delete
           </UButton>
         </div>
-      </div>
-    </UModal>
-
-    <!-- Service Modal -->
-    <UModal v-model="showServiceModal" :ui="{ width: 'max-w-4xl' }">
-      <ServiceForm
-        v-if="app"
-        :app-id="appId"
-        :service="selectedService ? app.services?.find(s => s.id === selectedService) : undefined"
-        @close="showServiceModal = false"
-        @success="() => {}"
-      />
+      </template>
     </UModal>
   </div>
 </template>
