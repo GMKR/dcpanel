@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import type { AppResponse } from '~/composables/useApps'
 
-defineProps<{
+const props = defineProps<{
+  appId: string;
   data: AppResponse["services"][0];
 }>();
 
 const emits = defineEmits<{
-  edit: [];
   delete: [];
+  configure: [];
 }>();
 
 const getStatusColor = (status?: string) => {
@@ -36,9 +37,9 @@ const getStatusColor = (status?: string) => {
               color="neutral"
               variant="ghost"
               size="xs"
-              icon="i-heroicons-pencil-square"
-              title="Edit service"
-              @click.stop="emits('edit')"
+              icon="i-heroicons-cog-6-tooth"
+              title="Configure service"
+              @click.stop="emits('configure')"
             />
             <UButton
               color="error"

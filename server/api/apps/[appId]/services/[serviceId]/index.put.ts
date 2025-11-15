@@ -13,6 +13,7 @@ export default eventHandler(async (event) => {
       if (Object.keys(serviceData).length > 0) {
         await tx.update(tables.services).set({
           name: serviceData.name,
+          image: serviceData.image,
           command: serviceData.command || undefined,
           restartPolicy: serviceData.restartPolicy || 'on-failure',
           limits: serviceData.limits,

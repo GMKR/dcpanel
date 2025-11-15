@@ -11,6 +11,7 @@ export const services = sqliteTable('services', {
     onUpdate: 'cascade',
   }),
   name: text().notNull(),
+  description: text(),
   image: text(),
   restartPolicy: text().notNull().$type<ContainerRestartPolicy>().default('on-failure'),
   command: text(),
@@ -68,7 +69,7 @@ export const serviceEnvVars = sqliteTable('service_env_vars', {
   ...timestamps,
 }, (t) => [
   unique().on(t.serviceId, t.key),
-  index('service_env_var_service_id_idx').on(t.serviceId),
+  index('service_env_vars_service_id_idx').on(t.serviceId),
 ])
 
 

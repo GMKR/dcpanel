@@ -59,9 +59,17 @@ const ServiceDependencySchema = z.object({
   condition: z.enum(["service_started", "service_healthy", "service_completed_successfully"]),
 });
 
+// Service creation - just name and description (configuration is done separately)
 export const ServiceCreateBodySchema = z.object({
-  name: z.string(),
-  image: z.string(),
+  name: z.string().min(1, "Name is required"),
+  description: z.string().optional(),
+});
+export type ServiceCreateBody = z.infer<typeof ServiceCreateBodySchema>;
+
+// Service configuration - all fields except name (which is set during creation)
+export const ServiceConfigureBodySchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  image: z.string().min(1, "Image is required"),
   restartPolicy: ContainerRestartPolicySchema.optional(),
   command: z.string().optional(),
   ports: z.array(ServicePortSchema).optional(),
@@ -72,7 +80,7 @@ export const ServiceCreateBodySchema = z.object({
   limits: ContainerLimitsSchema.optional(),
   healthCheck: ContainerHealthCheckSchema.optional(),
 });
-export type ServiceCreateBody = z.infer<typeof ServiceCreateBodySchema>;
+export type ServiceConfigureBody = z.infer<typeof ServiceConfigureBodySchema>;
 
-export const ServiceUpdateBodySchema = ServiceCreateBodySchema.partial();
+export const ServiceUpdateBodySchema = ServiceConfigureBodySchema.partial();
 export type ServiceUpdateBody = z.infer<typeof ServiceUpdateBodySchema>;

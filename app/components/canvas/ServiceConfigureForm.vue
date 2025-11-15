@@ -8,12 +8,12 @@ const props = defineProps<{
 }>();
 
 const emits = defineEmits<{
-  success: [CreateServiceResponse | UpdateServiceResponse];
+  success: [UpdateServiceResponse];
 }>();
 
 const queryClient = useQueryClient();
 
-const state = reactive<Partial<ServiceCreateBody | ServiceUpdateBody>>({
+const state = reactive<Partial<ServiceConfigureBody>>({
   name: props.service?.name || "",
   image: props.service?.image || "",
   restartPolicy: props.service?.restartPolicy || "on-failure",
@@ -27,22 +27,10 @@ const state = reactive<Partial<ServiceCreateBody | ServiceUpdateBody>>({
   healthCheck: props.service?.healthCheck || undefined,
 });
 
-const validationSchema = computed(() => {
-  return props.service ? ServiceUpdateBodySchema : ServiceCreateBodySchema;
-});
-
-const { mutate: create, isPending: isCreating } = useMutation({
-  mutationFn: (data: ServiceCreateBody) => createService(props.appId, data),
-  onSuccess: (data) => {
-    queryClient.invalidateQueries({ queryKey: ["apps", props.appId] });
-    emits("success", data);
-  },
-});
-
-const { mutate: update, isPending: isUpdating } = useMutation({
-  mutationFn: (data: ServiceUpdateBody) => {
-    if (!props.service) throw new Error("No service to update");
-    return updateService(props.appId, props.service.id, data);
+const { mutate: configure, isPending } = useMutation({
+  mutationFn: (data: ServiceConfigureBody) => {
+    if (!props.service) throw new Error("No service to configure");
+    return configureService(props.appId, props.service.id, data);
   },
   onSuccess: (data) => {
     queryClient.invalidateQueries({ queryKey: ["apps", props.appId] });
@@ -50,15 +38,9 @@ const { mutate: update, isPending: isUpdating } = useMutation({
   },
 });
 
-const onSubmit = (event: FormSubmitEvent<ServiceCreateBody | ServiceUpdateBody>) => {
-  if (props.service) {
-    update(event.data);
-  } else {
-    create(event.data as ServiceCreateBody);
-  }
+const onSubmit = (event: FormSubmitEvent<ServiceConfigureBody>) => {
+  configure(event.data);
 };
-
-const isPending = computed(() => isCreating.value || isUpdating.value);
 
 // Port management
 const addPort = () => {
@@ -122,13 +104,13 @@ const protocolOptions = [
 </script>
 
 <template>
-  <UForm class="space-y-6" :schema="validationSchema" :state="state" @submit="onSubmit">
+  <UForm class="space-y-6" :schema="ServiceConfigureBodySchema" :state="state" @submit="onSubmit">
     <!-- Basic Info -->
     <div class="space-y-4">
       <h3 class="text-sm font-semibold text-highlighted">Basic Information</h3>
 
       <UFormField label="Service Name" required>
-        <UInput v-model="state.name" placeholder="my-service" required autofocus />
+        <UInput v-model="state.name" placeholder="my-service" required />
       </UFormField>
 
       <UFormField label="Docker Image" required>
@@ -247,7 +229,7 @@ const protocolOptions = [
     <!-- Actions -->
     <div class="flex justify-end gap-3">
       <UButton type="submit" color="primary" :loading="isPending">
-        {{ service ? "Update Service" : "Create Service" }}
+        Update Service
       </UButton>
     </div>
   </UForm>

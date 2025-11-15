@@ -6,10 +6,10 @@ const props = defineProps<{
 const isModalOpen = ref(false);
 
 const emits = defineEmits<{
-  success: [CreateServiceResponse | UpdateServiceResponse];
+  success: [CreateServiceResponse];
 }>();
 
-function handleSuccess(data: CreateServiceResponse | UpdateServiceResponse) {
+function handleSuccess(data: CreateServiceResponse) {
   emits("success", data);
   isModalOpen.value = false;
 }
@@ -30,7 +30,7 @@ defineOptions({
 
   <UModal v-model:open="isModalOpen" title="Add Service" description="Create a new service for this application">
     <template #body>
-      <CanvasServiceForm :app-id="props.appId" @success="handleSuccess" />
+      <CanvasServiceBasicForm :app-id="props.appId" @success="handleSuccess" />
     </template>
   </UModal>
 </template>

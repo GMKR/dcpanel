@@ -43,17 +43,17 @@ onNodeDragStop((event) => {
 const queryClient = useQueryClient()
 const showDeleteConfirm = ref(false)
 const serviceToDelete = ref<string | null>(null)
-const showEditModal = ref(false)
-const serviceToEdit = ref<string | null>(null)
-
-const handleEditService = (serviceId: string) => {
-  serviceToEdit.value = serviceId
-  showEditModal.value = true
-}
+const showConfigureModal = ref(false)
+const serviceToConfigure = ref<string | null>(null)
 
 const handleDeleteService = (serviceId: string) => {
   serviceToDelete.value = serviceId
   showDeleteConfirm.value = true
+}
+
+const handleConfigureService = (serviceId: string) => {
+  serviceToConfigure.value = serviceId
+  showConfigureModal.value = true
 }
 
 const { mutate: removeService, isPending: isDeleting } = useMutation({
@@ -73,7 +73,7 @@ const confirmDelete = () => {
 
 const handleServiceSuccess = () => {
   queryClient.invalidateQueries({ queryKey: ["apps", appId.value] });
-  showEditModal.value = false;
+  showConfigureModal.value = false;
 };
 
 // App controls
@@ -200,9 +200,10 @@ const nodeTypes = {
 
         <template #node-service="{ data }">
           <ServiceNode
+            :app-id="app.id"
             :data="data"
-            @edit="handleEditService(data.id)"
             @delete="handleDeleteService(data.id)"
+            @configure="handleConfigureService(data.id)"
           />
         </template>
       </VueFlow>
@@ -227,13 +228,13 @@ const nodeTypes = {
       </div>
     </div>
 
-    <!-- Edit Service Modal -->
-    <UModal v-model:open="showEditModal" title="Edit Service" description="Update service configuration">
+    <!-- Configure service modal -->
+    <UModal v-model:open="showConfigureModal" title="Configure Service" description="Configure service settings">
       <template #body>
-        <CanvasServiceForm
-          v-if="app && serviceToEdit"
+        <CanvasServiceConfigureForm
+          v-if="app && serviceToConfigure"
           :app-id="appId"
-          :service="app.services?.find(s => s.id === serviceToEdit)"
+          :service="app.services?.find(s => s.id === serviceToConfigure)"
           @success="handleServiceSuccess"
         />
       </template>
