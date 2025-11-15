@@ -84,6 +84,11 @@ const tabsItems = [
     slot: 'volumes'
   },
   {
+    label: 'Routes',
+    icon: 'i-lucide-route',
+    slot: 'routes'
+  },
+  {
     label: 'Networks',
     icon: 'i-lucide-network',
     slot: 'networks'
@@ -118,6 +123,18 @@ const tabsItems = [
       <!-- Volumes Tab -->
       <template #volumes>
         <CanvasServiceVolumesForm v-model="state.volumes" />
+      </template>
+
+      <!-- Routes Tab -->
+      <template #routes>
+        <ServiceRouteList v-if="props.service" :service-id="props.service.id" />
+        <div v-else class="text-center py-12">
+          <UIcon name="i-lucide-route" class="w-12 h-12 text-muted mx-auto mb-4" />
+          <h3 class="text-lg font-semibold text-highlighted mb-2">No Service Selected</h3>
+          <p class="text-muted max-w-md mx-auto">
+            Please save the service configuration first before adding routes.
+          </p>
+        </div>
       </template>
 
       <!-- Networks Tab (Coming Soon) -->
