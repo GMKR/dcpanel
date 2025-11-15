@@ -18,6 +18,13 @@ const { data: app, suspense, isLoading, error } = useQuery({
   refetchInterval: 5000, // Poll every 5 seconds
 });
 
+const title = computed(() => app.value?.name ? `${app.value.name} - Application` : 'Application');
+
+useHead({
+  title,
+})
+
+
 onServerPrefetch(async () => await suspense());
 
 // Canvas setup
@@ -228,17 +235,18 @@ const nodeTypes = {
       </div>
     </div>
 
-    <!-- Configure service modal -->
-    <UModal v-model:open="showConfigureModal" title="Configure Service" description="Configure service settings">
+    <!-- Configure service slideover -->
+    <USlideover v-model:open="showConfigureModal" title="Configure Service" description="Configure service settings" :ui="{ content: 'right-0 inset-y-0 w-full max-w-4xl' }">
       <template #body>
         <CanvasServiceConfigureForm
           v-if="app && serviceToConfigure"
           :app-id="appId"
           :service="app.services?.find(s => s.id === serviceToConfigure)"
           @success="handleServiceSuccess"
+          @close="showConfigureModal = false"
         />
       </template>
-    </UModal>
+    </USlideover>
 
     <!-- Delete Confirmation Modal -->
     <UModal v-model:open="showDeleteConfirm" title="Delete Service" description="Are you sure you want to delete this service? This action cannot be undone.">

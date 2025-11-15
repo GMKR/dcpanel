@@ -6,7 +6,7 @@ export default eventHandler(async (event) => {
 
   try {
     const app = await db.update(tables.apps).set(payload).where(eq(tables.apps.id, appId)).returning();
-    return app;
+    return app[0]!;
   } catch (error) {
     if (error instanceof Error) throw error;
     throw createError({ statusCode: 500, statusMessage: error instanceof Error ? error.message : "Failed to update app" });

@@ -4,7 +4,7 @@ const props = defineProps<{
   service: AppResponse["services"][number];
 }>();
 
-const isModalOpen = ref(false);
+const isSlideoverOpen = ref(false);
 
 const emits = defineEmits<{
   success: [ConfigureServiceResponse];
@@ -12,7 +12,11 @@ const emits = defineEmits<{
 
 function handleSuccess(data: ConfigureServiceResponse) {
   emits("success", data);
-  isModalOpen.value = false;
+  isSlideoverOpen.value = false;
+}
+
+function handleClose() {
+  isSlideoverOpen.value = false;
 }
 
 defineOptions({
@@ -21,20 +25,24 @@ defineOptions({
 </script>
 
 <template>
-  <UButton
-    v-bind="$attrs"
-    icon="i-heroicons-cog-6-tooth"
-    size="xs"
-    color="neutral"
-    variant="subtle"
-    @click="isModalOpen = true"
-  >
-    Configure
-  </UButton>
+  <USlideover v-model:open="isSlideoverOpen" title="Configure Service" :description="`Configure settings for ${service.name}`" :ui="{ content: 'right-0 inset-y-0 w-full max-w-4xl' }">
+    <UButton
+      v-bind="$attrs"
+      icon="i-lucide-settings"
+      size="xs"
+      color="neutral"
+      variant="subtle"
+    >
+      Configure
+    </UButton>
 
-  <UModal v-model:open="isModalOpen" title="Configure Service" :description="`Configure settings for ${service.name}`">
     <template #body>
-      <CanvasServiceConfigureForm :app-id="props.appId" :service="service" @success="handleSuccess" />
+      <CanvasServiceConfigureForm 
+        :app-id="props.appId" 
+        :service="service" 
+        @success="handleSuccess"
+        @close="handleClose"
+      />
     </template>
-  </UModal>
+  </USlideover>
 </template>

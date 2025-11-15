@@ -37,7 +37,7 @@ const getStatusColor = (status?: string) => {
               color="neutral"
               variant="ghost"
               size="xs"
-              icon="i-heroicons-cog-6-tooth"
+              icon="i-lucide-settings"
               title="Configure service"
               @click.stop="emits('configure')"
             />
@@ -45,7 +45,7 @@ const getStatusColor = (status?: string) => {
               color="error"
               variant="ghost"
               size="xs"
-              icon="i-heroicons-trash"
+              icon="i-lucide-trash-2"
               title="Delete service"
               @click.stop="emits('delete')"
             />
@@ -57,13 +57,13 @@ const getStatusColor = (status?: string) => {
       <div class="space-y-2">
       <!-- Image -->
       <div class="flex items-center space-x-2 text-sm">
-        <UIcon name="i-heroicons-cube" class="w-4 h-4 text-dimmed flex-shrink-0" />
+        <UIcon name="i-lucide-layers" class="w-4 h-4 text-dimmed flex-shrink-0" />
         <span class="text-default truncate font-mono text-xs">{{ data.image || 'No image' }}</span>
       </div>
 
       <!-- Ports -->
       <div v-if="data.ports && data.ports.length > 0" class="flex items-start space-x-2 text-sm">
-        <UIcon name="i-heroicons-globe-alt" class="w-4 h-4 text-dimmed flex-shrink-0 mt-0.5" />
+        <UIcon name="i-lucide-globe" class="w-4 h-4 text-dimmed flex-shrink-0 mt-0.5" />
         <div class="flex flex-wrap gap-1">
           <UBadge
             v-for="port in data.ports.slice(0, 3)"
@@ -87,19 +87,19 @@ const getStatusColor = (status?: string) => {
 
       <!-- Environment Variables -->
       <div v-if="data.envVars && data.envVars.length > 0" class="flex items-center space-x-2 text-sm">
-        <UIcon name="i-heroicons-key" class="w-4 h-4 text-dimmed flex-shrink-0" />
+        <UIcon name="i-lucide-key" class="w-4 h-4 text-dimmed flex-shrink-0" />
         <span class="text-muted text-xs">{{ data.envVars.length }} env var{{ data.envVars.length > 1 ? 's' : '' }}</span>
       </div>
 
       <!-- Volumes -->
       <div v-if="data.volumes && data.volumes.length > 0" class="flex items-center space-x-2 text-sm">
-        <UIcon name="i-heroicons-circle-stack" class="w-4 h-4 text-dimmed flex-shrink-0" />
+        <UIcon name="i-lucide-circle-stack" class="w-4 h-4 text-dimmed flex-shrink-0" />
         <span class="text-muted text-xs">{{ data.volumes.length }} volume{{ data.volumes.length > 1 ? 's' : '' }}</span>
       </div>
 
       <!-- Restart Policy -->
       <div class="flex items-center space-x-2 text-sm">
-        <UIcon name="i-heroicons-arrow-path" class="w-4 h-4 text-dimmed flex-shrink-0" />
+        <UIcon name="i-lucide-refresh-cw" class="w-4 h-4 text-dimmed flex-shrink-0" />
         <span class="text-muted text-xs">{{ data.restartPolicy }}</span>
       </div>
       </div>

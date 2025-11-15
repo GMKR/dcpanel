@@ -2,6 +2,10 @@
 import { useQuery } from "@tanstack/vue-query";
 import { fetchApps } from "~/composables/useApps";
 
+useHead({
+  title: 'Applications',
+});
+
 const { data: apps, suspense } = useQuery({
   queryKey: ["apps"],
   queryFn: fetchApps,
@@ -9,7 +13,7 @@ const { data: apps, suspense } = useQuery({
 
 onServerPrefetch(async () => await suspense());
 
-const handleCreateSuccess = (data: { id: string }) => {
+const handleCreateSuccess = (data: AppCreateResponse) => {
   navigateTo({ name: "apps-id", params: { id: data.id } });
 };
 </script>

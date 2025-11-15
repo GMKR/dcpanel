@@ -5,5 +5,5 @@ export default eventHandler(async (event) => {
 
 
   const app = await db.insert(tables.apps).values(payload).returning();
-  return app;
+  return app[0]!
 });
