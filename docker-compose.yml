@@ -52,7 +52,15 @@ services:
     container_name: panel
     restart: unless-stopped
     depends_on:
-      - traefik
+      traefik:
+        condition: service_started
+    healthcheck:
+      # Check if server is responding (adjust endpoint if you have a dedicated health route)
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/', (r) => process.exit(r.statusCode < 500 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
     volumes:
       # Mount Docker socket so panel can manage containers
       - /var/run/docker.sock:/var/run/docker.sock

@@ -18,13 +18,34 @@ RUN pnpm build
 RUN rm -rf .output/server/node_modules/@libsql
 RUN cp -rL node_modules/@libsql .output/server/node_modules/@libsql
 
-
+# Runtime stage
 FROM node:24-alpine AS runtime
+
+# Install dumb-init for proper signal handling
+RUN apk add --no-cache dumb-init
+
+# Create app directory and set ownership
 WORKDIR /app
-COPY --from=builder /app/.output ./
-RUN mkdir -p /var/lib/panel && chown -R node:node /var/lib/panel && chmod -R 755 /var/lib/panel
+
+# Create data directory with proper permissions
+RUN mkdir -p /var/lib/panel && \
+    chown -R node:node /var/lib/panel && \
+    chmod -R 755 /var/lib/panel
+
+# Copy application files from builder
+COPY --from=builder --chown=node:node /app/.output ./
+
+# Switch to non-root user
+USER node
+
+# Expose port
 EXPOSE 3000
+
+# Set environment variables
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3000
+
+# Use dumb-init to handle signals properly
+ENTRYPOINT ["dumb-init", "--"]
 CMD ["node", "server/index.mjs"]
