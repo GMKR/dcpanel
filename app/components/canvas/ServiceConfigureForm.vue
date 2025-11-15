@@ -19,11 +19,28 @@ const state = reactive<Partial<ServiceConfigureBody>>({
   image: props.service?.image || "",
   restartPolicy: props.service?.restartPolicy || "on-failure",
   command: props.service?.command || undefined,
-  ports: props.service?.ports || [],
-  volumes: props.service?.volumes || [],
-  envVars: props.service?.envVars || [],
+  ports: props.service?.ports?.map(port => ({
+    containerPort: port.containerPort,
+    hostPort: port.hostPort || undefined,
+    protocol: port.protocol,
+  })) || [],
+  volumes: props.service?.volumes?.map(volume => ({
+    name: volume.name,
+    target: volume.target,
+    readOnly: volume.readOnly || false,
+    type: volume.type,
+    source: volume.source || undefined,
+  })) || [],
+  envVars: props.service?.envVars?.map(envVar => ({
+    key: envVar.key,
+    value: envVar.value,
+    isSecret: envVar.isSecret || false,
+  })) || [],
   networks: props.service?.networks || [],
-  dependencies: props.service?.dependencies || [],
+  dependencies: props.service?.dependencies?.map(dependency => ({
+    dependencyServiceId: dependency.dependencyServiceId,
+    condition: dependency.condition || "service_started",
+  })) || [],
   limits: props.service?.limits || undefined,
   healthCheck: props.service?.healthCheck || undefined,
 });
@@ -109,7 +126,8 @@ const tabsItems = [
           <UIcon name="i-lucide-network" class="w-12 h-12 text-muted mx-auto mb-4" />
           <h3 class="text-lg font-semibold text-highlighted mb-2">Networks Configuration</h3>
           <p class="text-muted max-w-md mx-auto">
-            Network configuration will be available soon. You'll be able to connect services to custom networks and manage network settings.
+            Network configuration will be available soon. You'll be able to connect services to custom networks and
+            manage network settings.
           </p>
         </div>
       </template>
@@ -120,22 +138,20 @@ const tabsItems = [
           <UIcon name="i-lucide-git-branch" class="w-12 h-12 text-muted mx-auto mb-4" />
           <h3 class="text-lg font-semibold text-highlighted mb-2">Service Dependencies</h3>
           <p class="text-muted max-w-md mx-auto">
-            Service dependencies will be available soon. You'll be able to define startup order and dependencies between services.
+            Service dependencies will be available soon. You'll be able to define startup order and dependencies between
+            services.
           </p>
         </div>
       </template>
     </UTabs>
 
-    <!-- Footer Actions -->
-    <template #footer>
-      <div class="flex justify-between items-center w-full">
-        <UButton color="neutral" variant="subtle" @click="emits('close')">
-          Cancel
-        </UButton>
-        <UButton color="primary" :loading="isPending" @click="onSubmit">
-          Save Configuration
-        </UButton>
-      </div>
-    </template>
+    <div class="flex justify-between items-center w-full">
+      <UButton color="neutral" variant="subtle" @click="emits('close')">
+        Cancel
+      </UButton>
+      <UButton color="primary" :loading="isPending" type="submit">
+        Save Configuration
+      </UButton>
+    </div>
   </UForm>
 </template>
