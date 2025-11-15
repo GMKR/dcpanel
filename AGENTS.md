@@ -237,6 +237,8 @@ with: {
 
 **❌ Don't:**
 - **🚨 Create custom components without searching Nuxt UI MCP first**
+- **🚨 Use hardcoded colors (bg-white, bg-gray-50, text-gray-900) - use semantic tokens (bg-muted, text-highlighted)**
+- **🚨 Create custom cards/empty states/containers - use UCard, UEmpty, UContainer**
 - **🚨 Define layouts in nested pages (folder names automatically act as layouts)**
 - Use direct API calls instead of `useMutation`
 - Miss `suspense` + `onServerPrefetch` in `useQuery`
@@ -322,8 +324,64 @@ with: {
 - Use `UDropdownMenu` (not `UDropdown`)
 - Use `USwitch` (not `UToggle`)
 - Use `UFormField` within `UForm` (not `UFormGroup`)
+- Use `UCard` for card layouts (not custom divs with borders)
+- Use `UEmpty` for empty states (not custom empty state HTML)
+- Use `UContainer` for page containers (not custom max-width divs)
 
-**Colors:** Use standard aliases (primary, success, error, neutral, etc.) - never custom gray/hex colors
+**🚨 CRITICAL: Dark Mode & Semantic Colors**
+
+This application uses **dark mode only** and all styling must use Nuxt UI semantic color tokens:
+
+**Background Colors:**
+- `bg-default` - Default background (auto-adapts to dark mode)
+- `bg-muted` - Muted/subtle background (for page backgrounds)
+- `bg-elevated` - Elevated surfaces (for cards, modals)
+- `bg-accented` - Accented background
+- `bg-inverted` - Inverted background
+
+**Text Colors:**
+- `text-highlighted` - Primary/heading text
+- `text-default` - Body text
+- `text-toned` - Slightly muted text
+- `text-muted` - Secondary text
+- `text-dimmed` - Tertiary/subtle text
+- `text-inverted` - Inverted text
+
+**Border Colors:**
+- `border-default` - Default borders
+- `border-muted` - Muted borders
+- `border-accented` - Accented borders
+- `border-inverted` - Inverted borders
+
+**Semantic Colors:**
+- `text-primary`, `bg-primary` - Primary color
+- `text-success`, `bg-success` - Success states
+- `text-error`, `bg-error` - Error states
+- `text-warning`, `bg-warning` - Warning states
+- `text-info`, `bg-info` - Info states
+- `text-neutral`, `bg-neutral` - Neutral states
+
+**❌ NEVER use:**
+- Hardcoded colors: `bg-white`, `bg-gray-50`, `text-gray-900`, etc.
+- Hex colors: `#ffffff`, `#000000`, etc.
+- RGB colors without CSS variables
+- Custom color classes that don't adapt to dark mode
+
+**✅ ALWAYS use:**
+- Nuxt UI semantic color tokens listed above
+- Built-in Nuxt UI components (UCard, UEmpty, UContainer, etc.)
+- CSS variables for third-party component theming: `rgb(var(--ui-color-neutral-800))`
+
+**Example - Third-Party Component Dark Mode:**
+```css
+.dark {
+  .external-component {
+    background: rgb(var(--ui-color-neutral-800));
+    border: 1px solid rgb(var(--ui-color-neutral-700));
+    color: rgb(var(--ui-color-neutral-200));
+  }
+}
+```
 
 #### Backend Structure
 

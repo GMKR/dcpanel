@@ -268,4 +268,42 @@ const nodeTypes = {
 @import '@vue-flow/core/dist/theme-default.css';
 @import '@vue-flow/controls/dist/style.css';
 @import '@vue-flow/minimap/dist/style.css';
+
+/* Dark mode styles for VueFlow */
+.dark {
+  /* Controls */
+  .vue-flow__controls {
+    background: rgb(var(--ui-color-neutral-800));
+    border: 1px solid rgb(var(--ui-color-neutral-700));
+  }
+
+  .vue-flow__controls-button {
+    background: rgb(var(--ui-color-neutral-800));
+    border-bottom: 1px solid rgb(var(--ui-color-neutral-700));
+    color: rgb(var(--ui-color-neutral-200));
+  }
+
+  .vue-flow__controls-button:hover {
+    background: rgb(var(--ui-color-neutral-700));
+  }
+
+  .vue-flow__controls-button svg {
+    fill: currentColor;
+  }
+
+  /* MiniMap */
+  .vue-flow__minimap {
+    background: rgb(var(--ui-color-neutral-800));
+    border: 1px solid rgb(var(--ui-color-neutral-700));
+  }
+
+  .vue-flow__minimap-mask {
+    fill: rgb(var(--ui-color-neutral-900) / 0.7);
+  }
+
+  .vue-flow__minimap-node {
+    fill: rgb(var(--ui-color-neutral-700));
+    stroke: rgb(var(--ui-color-neutral-600));
+  }
+}
 </style>
