@@ -37,6 +37,7 @@ async function fetchAppWithServices(appId: string): Promise<AppWithServices> {
           envVars: true,
           networks: true,
           dependencies: true,
+          routes: true,
         },
       },
     },

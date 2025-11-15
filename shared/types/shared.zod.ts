@@ -62,3 +62,46 @@ export const AppStatusSchema = z.enum([
   "failed",
 ]);
 export type AppStatus = z.infer<typeof AppStatusSchema>;
+
+
+export const RouteTypeSchema = z.enum([
+  "domain",
+  "path",
+]);
+export type RouteType = z.infer<typeof RouteTypeSchema>;
+
+
+// Service route schemas
+export const ServiceRouteCreateBodySchema = z.object({
+  type: RouteTypeSchema.default('domain'),
+  domain: z.string().optional(),
+  path: z.string().optional(),
+  priority: z.coerce.number().int().default(0),
+  tlsEnabled: z.boolean().default(true),
+  targetPort: z.coerce.number().int().min(1).max(65535),
+  stripPrefix: z.boolean().default(false),
+}).refine((data) => {
+  return data.domain || data.path;
+}, {
+  message: "Either domain or path must be specified",
+  path: ["domain"],
+});
+export type ServiceRouteCreateBody = z.infer<typeof ServiceRouteCreateBodySchema>;
+
+
+export const ServiceRouteUpdateBodySchema = z.object({
+  type: RouteTypeSchema.optional(),
+  domain: z.string().optional(),
+  path: z.string().optional(),
+  priority: z.coerce.number().int().optional(),
+  tlsEnabled: z.boolean().optional(),
+  targetPort: z.coerce.number().int().min(1).max(65535).optional(),
+  stripPrefix: z.boolean().optional(),
+});
+export type ServiceRouteUpdateBody = z.infer<typeof ServiceRouteUpdateBodySchema>;
+
+
+export const ServiceRouteListQuerySchema = PaginationQuerySchema.extend({
+  serviceId: z.string().optional(),
+});
+export type ServiceRouteListQuery = z.infer<typeof ServiceRouteListQuerySchema>;

@@ -14,6 +14,7 @@ export default eventHandler(async (event) => {
             envVars: true,
             networks: true,
             dependencies: true,
+            routes: true,
           },
         },
       },

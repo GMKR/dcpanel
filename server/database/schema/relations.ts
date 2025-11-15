@@ -1,6 +1,7 @@
 import { relations } from "drizzle-orm";
 import { apps } from "./apps";
 import { serviceDependencies, serviceEnvVars, serviceNetworks, servicePorts, serviceVolumes, services } from "./services";
+import { serviceRoutes } from "./routes";
 
 export const appRelations = relations(apps, ({ many }) => ({
   services: many(services),
@@ -15,6 +16,7 @@ export const serviceRelations = relations(services, ({ many, one }) => ({
   volumes: many(serviceVolumes),
   envVars: many(serviceEnvVars),
   networks: many(serviceNetworks),
+  routes: many(serviceRoutes),
   dependencies: many(serviceDependencies, {
     relationName: 'master',
   }),
@@ -60,8 +62,15 @@ export const serviceDependencyRelations = relations(serviceDependencies, ({ one 
   }),
   dependencyService: one(services, {
     fields: [serviceDependencies.dependencyServiceId],
-    references: [services.id], 
+    references: [services.id],
     relationName: 'slave',
+  }),
+}))
+
+export const serviceRouteRelations = relations(serviceRoutes, ({ one }) => ({
+  service: one(services, {
+    fields: [serviceRoutes.serviceId],
+    references: [services.id],
   }),
 }))
 

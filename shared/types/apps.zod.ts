@@ -84,3 +84,8 @@ export type ServiceConfigureBody = z.infer<typeof ServiceConfigureBodySchema>;
 
 export const ServiceUpdateBodySchema = ServiceConfigureBodySchema.partial();
 export type ServiceUpdateBody = z.infer<typeof ServiceUpdateBodySchema>;
+
+export const ServiceRouteParamsSchema = ServiceParamsSchema.extend({
+  routeId: z.uuidv7(),
+});
+export type ServiceRouteParams = z.infer<typeof ServiceRouteParamsSchema>;

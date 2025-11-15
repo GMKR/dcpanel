@@ -1,6 +1,5 @@
 import type { InferSelectModel } from "drizzle-orm";
 import yaml from "js-yaml";
-import type { tables } from "./db";
 
 type App = InferSelectModel<typeof tables.apps>;
 type Service = InferSelectModel<typeof tables.services>;
@@ -9,6 +8,7 @@ type ServiceVolume = InferSelectModel<typeof tables.serviceVolumes>;
 type ServiceEnvVar = InferSelectModel<typeof tables.serviceEnvVars>;
 type ServiceNetwork = InferSelectModel<typeof tables.serviceNetworks>;
 type ServiceDependency = InferSelectModel<typeof tables.serviceDependencies>;
+type ServiceRoute = InferSelectModel<typeof tables.serviceRoutes>;
 
 export interface ServiceWithRelations extends Service {
   ports: ServicePort[];
@@ -16,6 +16,7 @@ export interface ServiceWithRelations extends Service {
   envVars: ServiceEnvVar[];
   networks: ServiceNetwork[];
   dependencies: ServiceDependency[];
+  routes: ServiceRoute[];
 }
 
 export interface AppWithServices extends App {
@@ -31,6 +32,7 @@ interface ComposeService {
   environment?: Record<string, string>;
   volumes?: string[];
   networks?: Record<string, unknown>;
+  labels?: Record<string, string>;
   deploy?: {
     resources: {
       limits: {
@@ -123,12 +125,29 @@ export function generateDockerCompose(app: AppWithServices): string {
       });
     }
 
-    // Networks
-    if (service.networks.length > 0) {
-      serviceConfig.networks = service.networks.reduce((acc, net) => {
-        networks.add(net.networkName);
+    // Networks - always include traefik-network if routes exist
+    const serviceNetworks = service.networks.map(n => n.networkName);
+    if (service.routes && service.routes.length > 0) {
+      if (!serviceNetworks.includes('traefik-network')) {
+        serviceNetworks.push('traefik-network');
+      }
+    }
+
+    if (serviceNetworks.length > 0) {
+      serviceConfig.networks = serviceNetworks.reduce((acc, net) => {
+        networks.add(net);
+        acc[net] = {};
         return acc;
-      }, {} as Record<string, string>);
+      }, {} as Record<string, unknown>);
+    }
+
+    // Traefik labels
+    if (service.routes && service.routes.length > 0) {
+      const traefikLabels = generateTraefikLabels(
+        { id: service.id, name: service.name },
+        service.routes
+      );
+      serviceConfig.labels = traefikLabels;
     }
 
     // Resource limits

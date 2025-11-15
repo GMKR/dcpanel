@@ -310,15 +310,46 @@ with: {
 
 **🚨 IMPORTANT:** Always search Nuxt UI MCP before using any component to ensure correct names and usage.
 
-**Tables:** Use cell slots, not render functions
+**Tables:** Use cell slots, not render functions. **Always import `TableColumn` type and use proper column definitions with `accessorKey` and `header`.**
+
 ```vue
-<UTable :columns="columns" :data="data">
-  <template #name-cell="{ row }">
-    <div>{{ row.original.name }}</div>
-  </template>
-</UTable>
-<UPagination v-model:page="page" :total="total" />
+<script setup lang='ts'>
+import type { TableColumn } from "@nuxt/ui";
+
+// Define columns with proper typing using inferred types from composables
+const columns: TableColumn<ItemType>[] = [
+  { accessorKey: 'name', header: 'Name' },
+  { accessorKey: 'status', header: 'Status' },
+  { accessorKey: 'actions', header: '' },
+];
+</script>
+
+<template>
+  <UTable :columns="columns" :data="data">
+    <template #name-cell="{ row }">
+      <div>{{ row.original.name }}</div>
+    </template>
+  </UTable>
+  <UPagination v-model:page="page" :total="total" />
+</template>
 ```
+
+**Key Rules for Tables:**
+- **ALWAYS** import `TableColumn` type: `import type { TableColumn } from "@nuxt/ui"`
+- Use `accessorKey` (NOT `key`) for column field names
+- Use `header` (NOT `label`) for column headers
+- Type columns array: `TableColumn<YourItemType>[]` where `YourItemType` is the inferred item type from composable
+- Access row data via `row.original.fieldName` in cell slots
+- Example with inferred types from composable:
+  ```typescript
+  // In composable
+  export type ServiceRouteItem = NonNullable<ServiceRoutesResponse>[number];
+
+  // In component
+  const columns: TableColumn<ServiceRouteItem>[] = [
+    { accessorKey: 'type', header: 'Type' },
+  ];
+  ```
 
 **Components:**
 - Use `UDropdownMenu` (not `UDropdown`)
