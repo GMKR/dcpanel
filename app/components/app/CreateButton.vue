@@ -18,7 +18,7 @@ defineOptions({
 <template>
   <UButton
     v-bind="$attrs"
-    icon="i-heroicons-plus"
+    icon="i-lucide-plus"
     @click="isModalOpen = true"
   >
     New Application

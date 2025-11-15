@@ -4,7 +4,10 @@
       "mcp__nuxt-ui-remote__get_documentation_page",
       "mcp__nuxt-ui-remote__list_documentation_pages",
       "mcp__nuxt-ui-remote__get_component",
-      "mcp__nuxt-ui-remote__get_component_metadata"
+      "mcp__nuxt-ui-remote__get_component_metadata",
+      "Bash(pnpm nuxt prepare:*)",
+      "Bash(pnpm typecheck:*)",
+      "Bash(pnpm lint:fix:*)"
     ],
     "deny": [],
     "ask": []

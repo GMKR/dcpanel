@@ -37,7 +37,7 @@ const handleCreateSuccess = (data: AppCreateResponse) => {
       <!-- Empty State -->
       <UEmpty
         v-if="!apps?.results || apps.results.length === 0"
-        icon="i-heroicons-cube"
+        icon="i-lucide-cuboid"
         title="No applications"
         description="Get started by creating a new application."
         variant="subtle"
@@ -78,7 +78,7 @@ const handleCreateSuccess = (data: AppCreateResponse) => {
             </div>
 
             <div class="mt-4 flex items-center text-sm text-muted">
-              <UIcon name="i-heroicons-clock" class="mr-1.5 h-4 w-4" />
+              <UIcon name="i-lucide-clock" class="mr-1.5 h-4 w-4" />
               <span v-if="app.lastDeployedAt">
                 Last deployed {{ new Date(app.lastDeployedAt).toLocaleDateString() }}
               </span>
@@ -86,7 +86,7 @@ const handleCreateSuccess = (data: AppCreateResponse) => {
             </div>
 
             <div v-if="app.lastError" class="mt-3 text-sm text-error truncate">
-              <UIcon name="i-heroicons-exclamation-triangle" class="inline mr-1 h-4 w-4" />
+              <UIcon name="i-lucide-triangle-alert" class="inline mr-1 h-4 w-4" />
               {{ app.lastError }}
             </div>
           </UCard>

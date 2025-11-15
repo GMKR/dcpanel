@@ -118,7 +118,7 @@ const nodeTypes = {
       <div class="flex items-center justify-between">
         <div class="flex items-center space-x-4">
           <NuxtLink to="/" class="text-dimmed hover:text-toned">
-            <UIcon name="i-heroicons-arrow-left" class="w-5 h-5" />
+            <UIcon name="i-lucide-arrow-left" class="w-5 h-5" />
           </NuxtLink>
           <div v-if="app">
             <h1 class="text-2xl font-bold text-highlighted">{{ app.name }}</h1>
@@ -141,7 +141,7 @@ const nodeTypes = {
           <UButton
             color="primary"
             variant="subtle"
-            icon="i-heroicons-rocket-launch"
+            icon="i-lucide-rocket"
             :loading="isDeploying"
             @click="deploy()"
           >
@@ -151,7 +151,7 @@ const nodeTypes = {
           <UButton
             color="info"
             variant="subtle"
-            icon="i-heroicons-arrow-path"
+            icon="i-lucide-rotate-ccw"
             :loading="isRestarting"
             :disabled="app.status !== 'running'"
             @click="restart()"
@@ -162,7 +162,7 @@ const nodeTypes = {
           <UButton
             color="error"
             variant="subtle"
-            icon="i-heroicons-stop"
+            icon="i-lucide-circle-stop"
             :loading="isStopping"
             :disabled="app.status !== 'running'"
             @click="stop()"
@@ -177,13 +177,13 @@ const nodeTypes = {
 
     <!-- Loading State -->
     <div v-if="isLoading" class="flex-1 flex items-center justify-center">
-      <UIcon name="i-heroicons-arrow-path" class="animate-spin text-4xl text-dimmed" />
+      <UIcon name="i-lucide-loader-circle" class="animate-spin text-4xl text-dimmed" />
     </div>
 
     <!-- Error State -->
     <div v-else-if="error" class="flex-1 flex items-center justify-center">
       <div class="text-center">
-        <UIcon name="i-heroicons-x-circle" class="mx-auto h-12 w-12 text-error" />
+        <UIcon name="i-lucide-circle-x" class="mx-auto h-12 w-12 text-error" />
         <h3 class="mt-2 text-sm font-medium text-error">Error loading application</h3>
         <p class="mt-1 text-sm text-error">{{ error }}</p>
       </div>
@@ -222,7 +222,7 @@ const nodeTypes = {
       >
         <div class="pointer-events-auto">
           <UEmpty
-            icon="i-heroicons-cube-transparent"
+            icon="i-lucide-cuboid"
             title="No services"
             description="Get started by adding a service to your application."
             variant="outline"

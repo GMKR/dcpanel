@@ -53,7 +53,7 @@ const tabsItems = [
   },
   {
     label: 'Ports',
-    icon: 'i-lucide-globe-alt',
+    icon: 'i-lucide-network',
     slot: 'ports'
   },
   {
@@ -63,7 +63,7 @@ const tabsItems = [
   },
   {
     label: 'Volumes',
-    icon: 'i-lucide-circle-stack',
+    icon: 'i-lucide-hard-drive',
     slot: 'volumes'
   },
   {

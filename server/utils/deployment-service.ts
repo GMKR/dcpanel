@@ -104,7 +104,15 @@ export async function deployApp(appId: string): Promise<{ success: true; message
     // 7. Write docker-compose.yml
     await writeFile(composePath, composeContent, "utf-8");
 
-    // 8. Run docker compose up -d
+    // 8. Validate docker-compose file
+    try {
+      await execAsync(`docker compose -f ${composePath} config --quiet`, { cwd: appDir });
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown validation error";
+      throw new Error(`Invalid compose file: ${errorMessage}`);
+    }
+
+    // 9. Run docker compose up -d
     const { stdout, stderr } = await execAsync(
       `docker compose -f ${composePath} up -d`,
       { cwd: appDir }
@@ -113,7 +121,7 @@ export async function deployApp(appId: string): Promise<{ success: true; message
     console.log("Docker compose output:", stdout);
     if (stderr) console.error("Docker compose stderr:", stderr);
 
-    // 9. Update status to running
+    // 10. Update status to running
     await updateAppStatus(appId, "running");
 
     return {
