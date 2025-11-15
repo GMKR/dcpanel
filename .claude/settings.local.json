@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__nuxt-ui-remote__get_documentation_page",
+      "mcp__nuxt-ui-remote__list_documentation_pages",
+      "mcp__nuxt-ui-remote__get_component",
+      "mcp__nuxt-ui-remote__get_component_metadata"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

@@ -125,7 +125,7 @@ const protocolOptions = [
   <UForm class="space-y-6" :schema="validationSchema" :state="state" @submit="onSubmit">
     <!-- Basic Info -->
     <div class="space-y-4">
-      <h3 class="text-sm font-semibold text-gray-900">Basic Information</h3>
+      <h3 class="text-sm font-semibold text-highlighted">Basic Information</h3>
 
       <UFormField label="Service Name" required>
         <UInput v-model="state.name" placeholder="my-service" required autofocus />
@@ -147,7 +147,7 @@ const protocolOptions = [
     <!-- Ports -->
     <div class="space-y-4">
       <div class="flex justify-between items-center">
-        <h3 class="text-sm font-semibold text-gray-900">Ports</h3>
+        <h3 class="text-sm font-semibold text-highlighted">Ports</h3>
         <UButton size="xs" color="neutral" variant="subtle" icon="i-heroicons-plus" @click="addPort">
           Add Port
         </UButton>
@@ -177,7 +177,7 @@ const protocolOptions = [
     <!-- Environment Variables -->
     <div class="space-y-4">
       <div class="flex justify-between items-center">
-        <h3 class="text-sm font-semibold text-gray-900">Environment Variables</h3>
+        <h3 class="text-sm font-semibold text-highlighted">Environment Variables</h3>
         <UButton size="xs" color="neutral" variant="subtle" icon="i-heroicons-plus" @click="addEnvVar">
           Add Variable
         </UButton>
@@ -207,13 +207,13 @@ const protocolOptions = [
     <!-- Volumes -->
     <div class="space-y-4">
       <div class="flex justify-between items-center">
-        <h3 class="text-sm font-semibold text-gray-900">Volumes</h3>
+        <h3 class="text-sm font-semibold text-highlighted">Volumes</h3>
         <UButton size="xs" color="neutral" variant="subtle" icon="i-heroicons-plus" @click="addVolume">
           Add Volume
         </UButton>
       </div>
 
-      <div v-for="(volume, index) in state.volumes" :key="index" class="space-y-2 p-3 border border-gray-200 rounded-lg">
+      <div v-for="(volume, index) in state.volumes" :key="index" class="space-y-2 p-3 border border-default rounded-lg">
         <div class="flex gap-2">
           <UFormField label="Name" class="flex-1">
             <UInput v-model="volume.name" placeholder="data" />

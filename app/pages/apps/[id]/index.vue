@@ -28,7 +28,7 @@ const { onNodeDragStop, fitView } = useVueFlow()
 watch(() => app.value?.services, (services) => {
   if (services) {
     canvas.setNodesFromServices(services)
-    nextTick(() => fitView({ padding: 0.2 }))
+    nextTick(() => fitView({ padding: 0.4, maxZoom: 0.8 }))
   }
 }, { immediate: true })
 
@@ -105,20 +105,20 @@ const nodeTypes = {
 </script>
 
 <template>
-  <div class="h-screen flex flex-col bg-gray-50">
+  <div class="h-screen flex flex-col bg-muted">
     <!-- Header -->
-    <div class="bg-white border-b border-gray-200 px-6 py-4">
+    <div class="bg-elevated border-b border-default px-6 py-4">
       <div class="flex items-center justify-between">
         <div class="flex items-center space-x-4">
-          <NuxtLink to="/" class="text-gray-400 hover:text-gray-600">
+          <NuxtLink to="/" class="text-dimmed hover:text-toned">
             <UIcon name="i-heroicons-arrow-left" class="w-5 h-5" />
           </NuxtLink>
           <div v-if="app">
-            <h1 class="text-2xl font-bold text-gray-900">{{ app.name }}</h1>
-            <p v-if="app.description" class="text-sm text-gray-600">{{ app.description }}</p>
+            <h1 class="text-2xl font-bold text-highlighted">{{ app.name }}</h1>
+            <p v-if="app.description" class="text-sm text-muted">{{ app.description }}</p>
           </div>
           <div v-else-if="isLoading">
-            <div class="h-8 w-48 bg-gray-200 animate-pulse rounded" />
+            <div class="h-8 w-48 bg-accented animate-pulse rounded" />
           </div>
         </div>
 
@@ -170,15 +170,15 @@ const nodeTypes = {
 
     <!-- Loading State -->
     <div v-if="isLoading" class="flex-1 flex items-center justify-center">
-      <UIcon name="i-heroicons-arrow-path" class="animate-spin text-4xl text-gray-400" />
+      <UIcon name="i-heroicons-arrow-path" class="animate-spin text-4xl text-dimmed" />
     </div>
 
     <!-- Error State -->
     <div v-else-if="error" class="flex-1 flex items-center justify-center">
       <div class="text-center">
-        <UIcon name="i-heroicons-x-circle" class="mx-auto h-12 w-12 text-red-400" />
-        <h3 class="mt-2 text-sm font-medium text-red-800">Error loading application</h3>
-        <p class="mt-1 text-sm text-red-700">{{ error }}</p>
+        <UIcon name="i-heroicons-x-circle" class="mx-auto h-12 w-12 text-error" />
+        <h3 class="mt-2 text-sm font-medium text-error">Error loading application</h3>
+        <p class="mt-1 text-sm text-error">{{ error }}</p>
       </div>
     </div>
 
@@ -188,10 +188,13 @@ const nodeTypes = {
         :nodes="canvas.nodes.value"
         :edges="canvas.edges.value"
         :node-types="nodeTypes"
+        :default-zoom="0.75"
+        :min-zoom="0.1"
+        :max-zoom="2"
         fit-view-on-init
-        class="bg-gray-50"
+        class="bg-muted"
       >
-        <Background pattern-color="#e5e7eb" :gap="16" />
+        <Background pattern-color="rgb(var(--ui-color-neutral-300))" :gap="16" />
         <Controls />
         <MiniMap />
 
@@ -209,13 +212,17 @@ const nodeTypes = {
         v-if="!app.services || app.services.length === 0"
         class="absolute inset-0 flex items-center justify-center pointer-events-none"
       >
-        <div class="text-center bg-white rounded-lg shadow-lg p-8 pointer-events-auto">
-          <UIcon name="i-heroicons-cube-transparent" class="mx-auto h-12 w-12 text-gray-400" />
-          <h3 class="mt-2 text-sm font-semibold text-gray-900">No services</h3>
-          <p class="mt-1 text-sm text-gray-500">Get started by adding a service to your application.</p>
-          <div class="mt-6">
-            <CanvasServiceCreateButton :app-id="appId" @success="handleServiceSuccess" />
-          </div>
+        <div class="pointer-events-auto">
+          <UEmpty
+            icon="i-heroicons-cube-transparent"
+            title="No services"
+            description="Get started by adding a service to your application."
+            variant="outline"
+          >
+            <template #actions>
+              <CanvasServiceCreateButton :app-id="appId" @success="handleServiceSuccess" />
+            </template>
+          </UEmpty>
         </div>
       </div>
     </div>
