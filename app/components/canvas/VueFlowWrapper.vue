@@ -1,20 +1,19 @@
 <script setup lang="ts">
-import { VueFlow, useVueFlow } from '@vue-flow/core'
+import { VueFlow, useVueFlow, type Edge, type FitViewParams, type NodeDragEvent } from '@vue-flow/core'
 import { Background } from '@vue-flow/background'
 import { Controls } from '@vue-flow/controls'
 import { MiniMap } from '@vue-flow/minimap'
 
 interface Props {
-  nodes: any[]
-  edges: any[]
-  nodeTypes: Record<string, any>
+  nodes: CanvasNode[]
+  edges: Edge[]
+  nodeTypes: Record<string, Component>
   minZoom?: number
   maxZoom?: number
   fitViewOnInit?: boolean
-  class?: string
 }
 
-const props = withDefaults(defineProps<Props>(), {
+withDefaults(defineProps<Props>(), {
   minZoom: 0.1,
   maxZoom: 2,
   fitViewOnInit: true,
@@ -40,11 +39,11 @@ onNodeDragStop((event) => {
 })
 
 const emit = defineEmits<{
-  'node-drag-stop': [event: any]
+  'node-drag-stop': [event: NodeDragEvent]
 }>()
 
 // Safe fitView that waits for viewport
-const safeFitView = (options?: any) => {
+const safeFitView = (options?: FitViewParams) => {
   if (isViewportReady.value) {
     fitView(options)
   } else {
@@ -69,7 +68,6 @@ defineExpose({
       :min-zoom="minZoom"
       :max-zoom="maxZoom"
       :fit-view-on-init="fitViewOnInit"
-      :class="class"
     >
       <Background pattern-color="rgb(var(--ui-color-neutral-300))" :gap="16" />
       <Controls />

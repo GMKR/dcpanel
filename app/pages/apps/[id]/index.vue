@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
-import { fetchApp, deployApp, restartApp, stopApp } from '~/composables/useApps'
-import { deleteService } from '~/composables/useServices'
-import { useCanvas } from '~/composables/useCanvas'
-import ServiceNode from '~/components/canvas/ServiceNode.vue'
-import VueFlowWrapper from '~/components/canvas/VueFlowWrapper.vue'
+import type { NodeDragEvent } from '@vue-flow/core';
 
 const appId = useRouteParams<string>("id");
 
@@ -40,7 +36,7 @@ watch(() => app.value?.services, (services) => {
 }, { immediate: true })
 
 // Handle node position changes
-const handleNodeDragStop = (event: any) => {
+const handleNodeDragStop = (event: NodeDragEvent) => {
   const nodeId = event.node.id
   const position = event.node.position
   canvas.updateNodePosition(nodeId, position)
@@ -107,7 +103,7 @@ const { mutate: stop, isPending: isStopping } = useMutation({
 
 // Custom node types
 const nodeTypes = {
-  service: ServiceNode
+  service: defineAsyncComponent(() => import('~/components/canvas/ServiceNode.vue'))
 }
 </script>
 
