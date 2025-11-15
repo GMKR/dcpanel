@@ -187,23 +187,24 @@ const nodeTypes = {
 
     <!-- Canvas -->
     <div v-else-if="app" class="flex-1 relative">
-      <VueFlowWrapper
+      <CanvasVueFlowWrapper
         ref="vueFlow"
         :nodes="canvas.nodes.value"
         :edges="canvas.edges.value"
         :node-types="nodeTypes"
         class="bg-muted"
+        :min-zoom="1"
         @node-drag-stop="handleNodeDragStop"
       >
         <template #node-service="{ data }">
-          <ServiceNode
+          <CanvasServiceNode
             :app-id="app.id"
             :data="data"
             @delete="handleDeleteService(data.id)"
             @configure="handleConfigureService(data.id)"
           />
         </template>
-      </VueFlowWrapper>
+      </CanvasVueFlowWrapper>
 
       <!-- Empty state overlay -->
       <div
