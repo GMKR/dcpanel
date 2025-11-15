@@ -7,7 +7,7 @@ import { promisify } from "node:util";
 const execAsync = promisify(exec);
 
 // Base directory for all app deployments (should be mounted in Docker)
-const APPS_BASE_DIR = process.env.APPS_DIR || "/apps";
+const APPS_BASE_DIR = useRuntimeConfig().apps.dir;
 
 /**
  * Get the deployment directory for an app

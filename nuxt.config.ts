@@ -14,13 +14,19 @@ export default defineNuxtConfig({
       database: {
         url: "file:.data/db.sqlite",
         logger: true,
+      },
+      apps: {
+        dir: ".apps",
       }
     }
   },
   runtimeConfig: {
     database: {
-      url: "",
+      url: "file:/var/lib/panel/db.sqlite",
       logger: false,
+    },
+    apps: {
+      dir: "/var/lib/panel/apps",
     },
     user: {
       username: "admin",

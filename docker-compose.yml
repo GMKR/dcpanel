@@ -1,0 +1,82 @@
+version: '3.8'
+
+services:
+  # Traefik reverse proxy
+  traefik:
+    image: traefik:v3.0
+    container_name: traefik
+    restart: unless-stopped
+    ports:
+      - "80:80"       # HTTP
+      - "443:443"     # HTTPS
+      - "8080:8080"   # Traefik Dashboard (optional, disable in production)
+    volumes:
+      # Docker socket for auto-discovery
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Persistent storage for SSL certificates
+      - ./traefik-data:/data
+    command:
+      # API and Dashboard
+      - --api.dashboard=true
+      - --api.insecure=true  # Disable in production or secure it
+
+      # Docker provider
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.network=traefik-network
+
+      # Entry points
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+
+      # Let's Encrypt configuration
+      - --certificatesresolvers.letsencrypt.acme.email=admin@example.com  # Change this!
+      - --certificatesresolvers.letsencrypt.acme.storage=/data/acme.json
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
+
+      # Logging (optional)
+      - --log.level=INFO
+      - --accesslog=true
+    networks:
+      - traefik-network
+    labels:
+      # Dashboard route (optional, disable in production)
+      - "traefik.enable=true"
+      - "traefik.http.routers.traefik-dashboard.rule=Host(`traefik.localhost`)"
+      - "traefik.http.routers.traefik-dashboard.entrypoints=web"
+      - "traefik.http.routers.traefik-dashboard.service=api@internal"
+
+  # Panel application
+  panel:
+    build: .
+    container_name: panel
+    restart: unless-stopped
+    depends_on:
+      - traefik
+    volumes:
+      # Mount Docker socket so panel can manage containers
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Persistent storage (database + apps - matches nuxt.config.ts runtimeConfig paths)
+      - ./data:/var/lib/panel
+    networks:
+      - traefik-network
+    labels:
+      # Traefik routing
+      - "traefik.enable=true"
+      - "traefik.http.routers.panel.rule=Host(`panel.localhost`)"  # Change to your domain
+      - "traefik.http.routers.panel.entrypoints=websecure"
+      - "traefik.http.routers.panel.tls=true"
+      - "traefik.http.routers.panel.tls.certresolver=letsencrypt"
+      - "traefik.http.services.panel.loadbalancer.server.port=3000"
+
+      # HTTP to HTTPS redirect
+      - "traefik.http.routers.panel-http.rule=Host(`panel.localhost`)"  # Change to your domain
+      - "traefik.http.routers.panel-http.entrypoints=web"
+      - "traefik.http.routers.panel-http.middlewares=panel-https-redirect"
+      - "traefik.http.middlewares.panel-https-redirect.redirectscheme.scheme=https"
+      - "traefik.http.middlewares.panel-https-redirect.redirectscheme.permanent=true"
+
+networks:
+  traefik-network:
+    name: traefik-network
+    driver: bridge
