@@ -1,13 +1,10 @@
 <script setup lang="ts">
-import { VueFlow, useVueFlow } from '@vue-flow/core'
-import { Background } from '@vue-flow/background'
-import { Controls } from '@vue-flow/controls'
-import { MiniMap } from '@vue-flow/minimap'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { fetchApp, deployApp, restartApp, stopApp } from '~/composables/useApps'
 import { deleteService } from '~/composables/useServices'
 import { useCanvas } from '~/composables/useCanvas'
 import ServiceNode from '~/components/canvas/ServiceNode.vue'
+import VueFlowWrapper from '~/components/canvas/VueFlowWrapper.vue'
 
 const appId = useRouteParams<string>("id");
 
@@ -29,22 +26,25 @@ onServerPrefetch(async () => await suspense());
 
 // Canvas setup
 const canvas = useCanvas()
-const { onNodeDragStop, fitView } = useVueFlow()
+const vueFlowRef = useTemplateRef('vueFlow')
 
 // Watch for app data changes and update canvas
 watch(() => app.value?.services, (services) => {
   if (services) {
     canvas.setNodesFromServices(services)
-    nextTick(() => fitView({ padding: 0.4, maxZoom: 0.8 }))
+    // Use the safe fitView from wrapper
+    nextTick(() => {
+      vueFlowRef.value?.fitView({ padding: 0.4, maxZoom: 0.8 })
+    })
   }
 }, { immediate: true })
 
 // Handle node position changes
-onNodeDragStop((event) => {
+const handleNodeDragStop = (event: any) => {
   const nodeId = event.node.id
   const position = event.node.position
   canvas.updateNodePosition(nodeId, position)
-})
+}
 
 // Service management
 const queryClient = useQueryClient()
@@ -191,20 +191,14 @@ const nodeTypes = {
 
     <!-- Canvas -->
     <div v-else-if="app" class="flex-1 relative">
-      <VueFlow
+      <VueFlowWrapper
+        ref="vueFlow"
         :nodes="canvas.nodes.value"
         :edges="canvas.edges.value"
         :node-types="nodeTypes"
-        :default-zoom="0.75"
-        :min-zoom="0.1"
-        :max-zoom="2"
-        fit-view-on-init
         class="bg-muted"
+        @node-drag-stop="handleNodeDragStop"
       >
-        <Background pattern-color="rgb(var(--ui-color-neutral-300))" :gap="16" />
-        <Controls />
-        <MiniMap />
-
         <template #node-service="{ data }">
           <ServiceNode
             :app-id="app.id"
@@ -213,7 +207,7 @@ const nodeTypes = {
             @configure="handleConfigureService(data.id)"
           />
         </template>
-      </VueFlow>
+      </VueFlowWrapper>
 
       <!-- Empty state overlay -->
       <div
@@ -271,48 +265,3 @@ const nodeTypes = {
     </UModal>
   </div>
 </template>
-
-<style>
-@import '@vue-flow/core/dist/style.css';
-@import '@vue-flow/core/dist/theme-default.css';
-@import '@vue-flow/controls/dist/style.css';
-@import '@vue-flow/minimap/dist/style.css';
-
-/* Dark mode styles for VueFlow */
-.dark {
-  /* Controls */
-  .vue-flow__controls {
-    background: rgb(var(--ui-color-neutral-800));
-    border: 1px solid rgb(var(--ui-color-neutral-700));
-  }
-
-  .vue-flow__controls-button {
-    background: rgb(var(--ui-color-neutral-800));
-    border-bottom: 1px solid rgb(var(--ui-color-neutral-700));
-    color: rgb(var(--ui-color-neutral-200));
-  }
-
-  .vue-flow__controls-button:hover {
-    background: rgb(var(--ui-color-neutral-700));
-  }
-
-  .vue-flow__controls-button svg {
-    fill: currentColor;
-  }
-
-  /* MiniMap */
-  .vue-flow__minimap {
-    background: rgb(var(--ui-color-neutral-800));
-    border: 1px solid rgb(var(--ui-color-neutral-700));
-  }
-
-  .vue-flow__minimap-mask {
-    fill: rgb(var(--ui-color-neutral-900) / 0.7);
-  }
-
-  .vue-flow__minimap-node {
-    fill: rgb(var(--ui-color-neutral-700));
-    stroke: rgb(var(--ui-color-neutral-600));
-  }
-}
-</style>
