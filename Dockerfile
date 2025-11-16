@@ -21,8 +21,8 @@ RUN cp -rL node_modules/@libsql .output/server/node_modules/@libsql
 # Runtime stage
 FROM node:24-alpine AS runtime
 
-# Install dumb-init for proper signal handling
-RUN apk add --no-cache dumb-init
+# Install dumb-init for proper signal handling and curl for healthchecks
+RUN apk add --no-cache dumb-init curl
 
 # Create app directory and set ownership
 WORKDIR /app
