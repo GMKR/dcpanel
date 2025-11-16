@@ -17,6 +17,7 @@ COPY public ./public
 RUN pnpm build
 RUN rm -rf .output/server/node_modules/@libsql
 RUN cp -rL node_modules/@libsql .output/server/node_modules/@libsql
+RUN cp -r server/database/migrations .output/server/database/migrations
 
 # Runtime stage
 FROM node:24-alpine AS runtime
