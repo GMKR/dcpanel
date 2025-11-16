@@ -26,30 +26,15 @@ FROM node:24-alpine AS runtime
 # Docker CLI is needed to execute docker compose commands (socket is mounted from host)
 RUN apk add --no-cache dumb-init curl docker-cli docker-compose
 
-# Create docker group with GID 999 (common default, can be overridden via build arg)
-# This allows the node user to access the Docker socket mounted from the host
-# If the specified GID is already in use, create the group without specifying GID
-ARG DOCKER_GID=999
-RUN if ! getent group docker >/dev/null 2>&1; then \
-      if ! addgroup -g ${DOCKER_GID} docker 2>/dev/null; then \
-        addgroup docker; \
-      fi; \
-    fi && \
-    addgroup node docker
-
-# Create app directory and set ownership
+# Create app directory
 WORKDIR /app
 
 # Create data directory with proper permissions
 RUN mkdir -p /var/lib/dc-panel && \
-    chown -R node:node /var/lib/dc-panel && \
     chmod -R 755 /var/lib/dc-panel
 
 # Copy application files from builder
-COPY --from=builder --chown=node:node /app/.output ./
-
-# Switch to non-root user
-USER node
+COPY --from=builder /app/.output ./
 
 # Expose port
 EXPOSE 3000
