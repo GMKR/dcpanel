@@ -40,6 +40,22 @@ export default eventHandler(async (event) => {
     });
   }
 
+  // Get the app to check if it's running
+  const app = await db.query.apps.findFirst({
+    where: eq(tables.apps.id, appId),
+  });
+
+  // If the app is running, redeploy to update Traefik routing configuration
+  if (app?.status === "running") {
+    try {
+      await deployApp(appId);
+    } catch (deployError) {
+      console.error("Failed to redeploy app after route deletion:", deployError);
+      // Don't throw error - route is already deleted from DB
+      // User can manually redeploy if needed
+    }
+  }
+
   return { success: true };
 });
 

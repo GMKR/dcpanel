@@ -27,11 +27,20 @@ const handleCreateSuccess = (data: AppCreateResponse) => {
           <h1 class="text-3xl font-bold text-highlighted">Applications</h1>
           <p class="mt-2 text-sm text-muted">Manage and monitor your applications</p>
         </div>
-        <AppCreateButton
-          color="primary"
-          size="lg"
-          @success="handleCreateSuccess"
-        />
+        <div class="flex gap-3">
+          <UButton
+            icon="i-lucide-container"
+            variant="outline"
+            to="/orphans"
+          >
+            Orphan Containers
+          </UButton>
+          <AppCreateButton
+            color="primary"
+            size="lg"
+            @success="handleCreateSuccess"
+          />
+        </div>
       </div>
 
       <!-- Empty State -->

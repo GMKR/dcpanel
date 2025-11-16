@@ -238,3 +238,103 @@ export async function getAppLogs(
     throw new Error(`Failed to get logs: ${errorMessage}`);
   }
 }
+
+/**
+ * Orphan container information
+ */
+export interface OrphanContainer {
+  containerId: string;
+  containerName: string;
+  image: string;
+  status: string;
+  appId: string;
+  serviceName: string;
+}
+
+/**
+ * Detect orphaned containers (containers that exist in Docker but not in the database)
+ */
+export async function detectOrphanContainers(): Promise<OrphanContainer[]> {
+  try {
+    // Get all running containers with dc-panel prefix
+    const { stdout } = await execAsync(
+      'docker ps -a --filter "name=dc-panel_" --format "{{.ID}}|{{.Names}}|{{.Image}}|{{.Status}}"'
+    );
+
+    if (!stdout.trim()) {
+      return [];
+    }
+
+    const runningContainers = stdout
+      .trim()
+      .split("\n")
+      .map(line => {
+        const [containerId, containerName, image, status] = line.split("|");
+        // Parse container name: dc-panel_${app.id}_${service.name}
+        const match = containerName.match(/^dc-panel_([^_]+)_(.+)$/);
+        if (!match) return null;
+
+        return {
+          containerId,
+          containerName,
+          image,
+          status,
+          appId: match[1],
+          serviceName: match[2],
+        };
+      })
+      .filter((c): c is OrphanContainer => c !== null);
+
+    // Get all apps and their services from database
+    const apps = await db.query.apps.findMany({
+      with: {
+        services: true,
+      },
+    });
+
+    // Create a map of app+service combinations that should exist
+    const validContainers = new Set<string>();
+    apps.forEach(app => {
+      app.services.forEach(service => {
+        validContainers.add(`${app.id}_${service.name}`);
+      });
+    });
+
+    // Filter out containers that don't exist in the database
+    const orphans = runningContainers.filter(container => {
+      const key = `${container.appId}_${container.serviceName}`;
+      return !validContainers.has(key);
+    });
+
+    return orphans;
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    throw new Error(`Failed to detect orphan containers: ${errorMessage}`);
+  }
+}
+
+/**
+ * Remove orphaned containers
+ */
+export async function removeOrphanContainers(
+  containerIds: string[]
+): Promise<{ success: true; removed: string[] }> {
+  if (containerIds.length === 0) {
+    return { success: true, removed: [] };
+  }
+
+  try {
+    // Stop and remove containers
+    const containerList = containerIds.join(" ");
+    await execAsync(`docker stop ${containerList}`);
+    await execAsync(`docker rm ${containerList}`);
+
+    return {
+      success: true,
+      removed: containerIds,
+    };
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    throw new Error(`Failed to remove orphan containers: ${errorMessage}`);
+  }
+}
