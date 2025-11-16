@@ -37,7 +37,7 @@ const onSubmit = (event: FormSubmitEvent<ServiceCreateBody>) => {
     </UFormField>
 
     <UFormField label="Description">
-      <UTextarea v-model="state.description" placeholder="Optional description of your service" rows="3" />
+      <UTextarea v-model="state.description" placeholder="Optional description of your service" :rows="3" />
     </UFormField>
 
     <div class="flex justify-end gap-3">

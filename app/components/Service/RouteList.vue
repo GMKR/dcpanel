@@ -3,6 +3,7 @@ import type { TableColumn } from "@nuxt/ui";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/vue-query";
 
 const props = defineProps<{
+  appId: string;
   serviceId: string;
 }>();
 
@@ -10,20 +11,20 @@ const toast = useToast();
 const queryClient = useQueryClient();
 
 const { data: routes, isLoading } = useQuery({
-  queryKey: ["service-routes", props.serviceId],
-  queryFn: () => getServiceRoutes(props.serviceId),
+  queryKey: ["service-routes", props.appId, props.serviceId],
+  queryFn: () => getServiceRoutes(props.appId, props.serviceId),
 });
 
 const { mutate: deleteRoute } = useMutation({
   mutationFn: (routeId: string) => {
-    return deleteServiceRoute(props.serviceId, routeId);
+    return deleteServiceRoute(props.appId, props.serviceId, routeId);
   },
   onSuccess: () => {
     toast.add({
       title: "Route deleted",
       color: "success",
     });
-    queryClient.invalidateQueries({ queryKey: ["service-routes", props.serviceId] });
+    queryClient.invalidateQueries({ queryKey: ["service-routes", props.appId, props.serviceId] });
   },
   onError: (error: Error) => {
     toast.add({
@@ -55,7 +56,7 @@ function handleDelete(routeId: string) {
   <div class="space-y-4">
     <div class="flex items-center justify-between">
       <h3 class="text-lg font-semibold">Routes</h3>
-      <ServiceRouteCreateButton :service-id="serviceId" />
+      <ServiceRouteCreateButton :app-id="appId" :service-id="serviceId" />
     </div>
 
     <UCard v-if="isLoading">

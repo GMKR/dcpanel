@@ -1,7 +1,6 @@
 
 export default defineNuxtRouteMiddleware((to) => {
   const ignoreAuth = to.matched.some(route => route.meta.ignoreAuth);
-  console.log(ignoreAuth);
   const {loggedIn, user} = useUserSession();
   if (!ignoreAuth) {
     if (!loggedIn.value || !user.value) {

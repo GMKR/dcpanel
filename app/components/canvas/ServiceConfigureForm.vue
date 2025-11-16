@@ -127,7 +127,7 @@ const tabsItems = [
 
       <!-- Routes Tab -->
       <template #routes>
-        <ServiceRouteList v-if="props.service" :service-id="props.service.id" />
+        <ServiceRouteList v-if="props.service" :app-id="props.appId" :service-id="props.service.id" />
         <div v-else class="text-center py-12">
           <UIcon name="i-lucide-route" class="w-12 h-12 text-muted mx-auto mb-4" />
           <h3 class="text-lg font-semibold text-highlighted mb-2">No Service Selected</h3>

@@ -3,6 +3,7 @@ import type { FormSubmitEvent } from "@nuxt/ui";
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 
 const props = defineProps<{
+  appId: string;
   serviceId: string;
   route?: ServiceRouteItem;
 }>();
@@ -31,9 +32,9 @@ const queryClient = useQueryClient();
 const { mutate, isPending } = useMutation({
   mutationFn: (data: ServiceRouteCreateBody | ServiceRouteUpdateBody) => {
     if (props.route) {
-      return updateServiceRoute(props.serviceId, props.route.id, data as ServiceRouteUpdateBody);
+      return updateServiceRoute(props.appId, props.serviceId, props.route.id, data as ServiceRouteUpdateBody);
     } else {
-      return createServiceRoute(props.serviceId, data as ServiceRouteCreateBody);
+      return createServiceRoute(props.appId, props.serviceId, data as ServiceRouteCreateBody);
     }
   },
   onSuccess: (route) => {
@@ -41,7 +42,7 @@ const { mutate, isPending } = useMutation({
       title: props.route ? "Route updated" : "Route created",
       color: "success",
     });
-    queryClient.invalidateQueries({ queryKey: ["service-routes", props.serviceId] });
+    queryClient.invalidateQueries({ queryKey: ["service-routes", props.appId, props.serviceId] });
     emits('success', route);
   },
   onError: (error: Error) => {

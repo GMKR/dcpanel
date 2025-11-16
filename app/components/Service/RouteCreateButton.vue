@@ -1,5 +1,6 @@
 <script setup lang='ts'>
 defineProps<{
+  appId: string;
   serviceId: string;
 }>();
 
@@ -32,7 +33,7 @@ defineOptions({
     description="Configure a new route for this service"
   >
     <template #body>
-      <ServiceRouteForm :service-id="serviceId" @success="handleSuccess" />
+      <ServiceRouteForm :app-id="appId" :service-id="serviceId" @success="handleSuccess" />
     </template>
   </UModal>
 </template>
