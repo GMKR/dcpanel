@@ -105,3 +105,10 @@ export const ServiceRouteListQuerySchema = PaginationQuerySchema.extend({
   serviceId: z.string().optional(),
 });
 export type ServiceRouteListQuery = z.infer<typeof ServiceRouteListQuerySchema>;
+
+
+export const AuthSignInBodySchema = z.object({
+  username: z.string(),
+  password: z.string(),
+});
+export type AuthSignInBody = z.infer<typeof AuthSignInBodySchema>;

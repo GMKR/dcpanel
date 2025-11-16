@@ -2,7 +2,12 @@
 export default defineNuxtConfig({
   compatibilityDate: '2025-11-14',
   devtools: { enabled: true },
-  modules: ['@nuxt/eslint', '@nuxt/ui', '@vueuse/nuxt'],
+  modules: [
+    '@nuxt/eslint',
+    '@nuxt/ui',
+    '@vueuse/nuxt',
+    'nuxt-auth-utils'
+  ],
   css: ['~/assets/css/main.css'],
   colorMode: {
     preference: 'dark',
@@ -18,7 +23,7 @@ export default defineNuxtConfig({
       apps: {
         dir: ".apps",
       }
-    }
+    },
   },
   runtimeConfig: {
     database: {
@@ -28,9 +33,11 @@ export default defineNuxtConfig({
     apps: {
       dir: "/var/lib/dc-panel/apps",
     },
-    user: {
-      username: "admin",
-      password: "admin",
+    auth: {
+      user: {
+        username: "admin",
+        password: "admin",
+      }
     }
   },
   experimental: {
