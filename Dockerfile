@@ -26,6 +26,12 @@ FROM node:24-alpine AS runtime
 # Docker CLI is needed to execute docker compose commands (socket is mounted from host)
 RUN apk add --no-cache dumb-init curl docker-cli docker-compose
 
+# Create docker group with GID 999 (common default, can be overridden via build arg)
+# This allows the node user to access the Docker socket mounted from the host
+ARG DOCKER_GID=999
+RUN addgroup -g ${DOCKER_GID} docker 2>/dev/null || true && \
+    addgroup node docker
+
 # Create app directory and set ownership
 WORKDIR /app
 
