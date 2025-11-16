@@ -2,7 +2,6 @@ import { existsSync, writeFileSync } from 'fs';
 import { drizzle } from 'drizzle-orm/libsql';
 import * as schema from '../database/schema';
 import { migrate } from "drizzle-orm/libsql/migrator";
-import path from 'path';
 
 
 
