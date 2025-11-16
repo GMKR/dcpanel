@@ -38,8 +38,9 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./dc-panel-data:/var/lib/dc-panel
     environment:
-      - NUXT_AUTH_USER_USERNAME=${DCPANEL_USERNAME}
-      - NUXT_AUTH_USER_PASSWORD=${DCPANEL_PASSWORD}
+      - NUXT_AUTH_USER_USERNAME=${DCPANEL_USERNAME:?Variable DCPANEL_USERNAME is not set}
+      - NUXT_AUTH_USER_PASSWORD=${DCPANEL_PASSWORD:?Variable DCPANEL_PASSWORD is not set}
+      - NUXT_SESSION_PASSWORD=${DCPANEL_SESSION_PASSWORD:?Variable DCPANEL_SESSION_PASSWORD is not set. You won't be able to access the panel if you don't set this.}
     networks:
       - traefik-network
     labels:
