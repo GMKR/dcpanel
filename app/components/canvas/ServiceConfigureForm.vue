@@ -137,14 +137,14 @@ const tabsItems = [
         </div>
       </template>
 
-      <!-- Networks Tab (Coming Soon) -->
+      <!-- Networks Tab -->
       <template #networks>
-        <div class="text-center py-12">
+        <ServiceNetworksList v-if="props.service" :app-id="props.appId" :service-id="props.service.id" />
+        <div v-else class="text-center py-12">
           <UIcon name="i-lucide-network" class="w-12 h-12 text-muted mx-auto mb-4" />
-          <h3 class="text-lg font-semibold text-highlighted mb-2">Networks Configuration</h3>
+          <h3 class="text-lg font-semibold text-highlighted mb-2">No Service Selected</h3>
           <p class="text-muted max-w-md mx-auto">
-            Network configuration will be available soon. You'll be able to connect services to custom networks and
-            manage network settings.
+            Please save the service configuration first before managing networks.
           </p>
         </div>
       </template>
