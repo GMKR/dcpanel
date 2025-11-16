@@ -53,7 +53,7 @@ interface ComposeService {
 interface ComposeConfig {
   name: string;
   services: Record<string, ComposeService>;
-  networks?: Record<string, { driver: string }>;
+  networks?: Record<string, { driver?: string; external?: boolean }>;
   volumes?: Record<string, Record<string, never>>;
 }
 
@@ -195,9 +195,16 @@ export function generateDockerCompose(app: AppWithServices): string {
   if (networks.size > 0) {
     compose.networks = {};
     networks.forEach(network => {
-      compose.networks![network] = {
-        driver: 'bridge',
-      };
+      // traefik-network is external (created by main docker-compose.yml)
+      if (network === 'traefik-network') {
+        compose.networks![network] = {
+          external: true,
+        };
+      } else {
+        compose.networks![network] = {
+          driver: 'bridge',
+        };
+      }
     });
   }
 
