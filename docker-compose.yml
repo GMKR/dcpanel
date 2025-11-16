@@ -38,8 +38,8 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./dc-panel-data:/var/lib/dc-panel
     environment:
-      - NUXT_AUTH_USER_USERNAME=${NUXT_AUTH_USER_USERNAME}
-      - NUXT_AUTH_USER_PASSWORD=${NUXT_AUTH_USER_PASSWORD}
+      - NUXT_AUTH_USER_USERNAME=${DCPANEL_USERNAME}
+      - NUXT_AUTH_USER_PASSWORD=${DCPANEL_PASSWORD}
     networks:
       - traefik-network
     labels:
