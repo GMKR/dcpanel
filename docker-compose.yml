@@ -22,7 +22,7 @@ services:
     networks:
       - traefik-network
   panel:
-    build: .
+    build: ghcr.io/adzepcom/panel:latest
     container_name: panel
     restart: unless-stopped
     depends_on:
