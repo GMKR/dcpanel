@@ -35,11 +35,8 @@ services:
       start_period: 10s
       retries: 3
     volumes:
-      # Mount Docker socket so panel can manage containers
       - /var/run/docker.sock:/var/run/docker.sock
-      # Persistent storage (database + apps - matches nuxt.config.ts runtimeConfig paths)
-      # Using named volume to avoid permission issues - Docker manages permissions automatically
-      - dc-panel-data:/var/lib/dc-panel
+      - ./dc-panel-data:/var/lib/dc-panel
     networks:
       - traefik-network
     labels:
@@ -57,10 +54,6 @@ services:
       - "traefik.http.routers.dc-panel-http.middlewares=dc-panel-https-redirect"
       - "traefik.http.middlewares.dc-panel-https-redirect.redirectscheme.scheme=https"
       - "traefik.http.middlewares.dc-panel-https-redirect.redirectscheme.permanent=true"
-
-volumes:
-  dc-panel-data:
-    name: dc-panel-data
 
 networks:
   traefik-network:
