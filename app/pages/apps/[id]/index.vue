@@ -11,6 +11,14 @@ const { data: app, suspense, isLoading, error } = useQuery({
   refetchInterval: 5000, // Poll every 5 seconds
 });
 
+// Fetch deployment status
+const { data: deploymentStatus } = useQuery({
+  queryKey: ["apps", appId, "deployment-status"],
+  queryFn: () => fetchAppDeploymentStatus(appId.value),
+  refetchInterval: 5000, // Poll every 5 seconds
+  enabled: computed(() => !!app.value), // Only fetch when app is loaded
+});
+
 const title = computed(() => app.value?.name ? `${app.value.name} - Application` : 'Application');
 
 useHead({
@@ -63,6 +71,7 @@ const { mutate: removeService, isPending: isDeleting } = useMutation({
   mutationFn: (serviceId: string) => deleteService(appId.value, serviceId),
   onSuccess: () => {
     queryClient.invalidateQueries({ queryKey: ["apps", appId.value] });
+    queryClient.invalidateQueries({ queryKey: ["apps", appId.value, "deployment-status"] });
     showDeleteConfirm.value = false;
     serviceToDelete.value = null;
   },
@@ -76,6 +85,7 @@ const confirmDelete = () => {
 
 const handleServiceSuccess = () => {
   queryClient.invalidateQueries({ queryKey: ["apps", appId.value] });
+  queryClient.invalidateQueries({ queryKey: ["apps", appId.value, "deployment-status"] });
   showConfigureModal.value = false;
 };
 
@@ -84,6 +94,7 @@ const { mutate: deploy, isPending: isDeploying } = useMutation({
   mutationFn: () => deployApp(appId.value),
   onSuccess: () => {
     queryClient.invalidateQueries({ queryKey: ["apps", appId.value] });
+    queryClient.invalidateQueries({ queryKey: ["apps", appId.value, "deployment-status"] });
   },
 });
 
@@ -91,6 +102,7 @@ const { mutate: restart, isPending: isRestarting } = useMutation({
   mutationFn: () => restartApp(appId.value),
   onSuccess: () => {
     queryClient.invalidateQueries({ queryKey: ["apps", appId.value] });
+    queryClient.invalidateQueries({ queryKey: ["apps", appId.value, "deployment-status"] });
   },
 });
 
@@ -98,6 +110,7 @@ const { mutate: stop, isPending: isStopping } = useMutation({
   mutationFn: () => stopApp(appId.value),
   onSuccess: () => {
     queryClient.invalidateQueries({ queryKey: ["apps", appId.value] });
+    queryClient.invalidateQueries({ queryKey: ["apps", appId.value, "deployment-status"] });
   },
 });
 
@@ -132,6 +145,14 @@ const nodeTypes = {
             size="lg"
           >
             {{ app.status }}
+          </UBadge>
+
+          <UBadge
+            v-if="deploymentStatus?.hasChanges"
+            color="warning"
+            size="lg"
+          >
+            {{ deploymentStatus.deployedHash ? 'Changes Pending' : 'Not Deployed' }}
           </UBadge>
 
           <UButton

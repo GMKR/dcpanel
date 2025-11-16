@@ -48,6 +48,10 @@ export function fetchAppLogs(appId: string) {
   return $fetch(`/api/apps/${appId}/logs`)
 }
 
+export function fetchAppDeploymentStatus(appId: string) {
+  return $fetch(`/api/apps/${appId}/deployment-status`)
+}
+
 export type AppsListResponse = Awaited<ReturnType<typeof fetchApps>>;
 export type AppResponse = Awaited<ReturnType<typeof fetchApp>>;
 export type AppCreateResponse = Awaited<ReturnType<typeof createApp>>;
@@ -57,3 +61,4 @@ export type DeployAppResponse = Awaited<ReturnType<typeof deployApp>>;
 export type RestartAppResponse = Awaited<ReturnType<typeof restartApp>>;
 export type StopAppResponse = Awaited<ReturnType<typeof stopApp>>;
 export type AppLogsResponse = Awaited<ReturnType<typeof fetchAppLogs>>;
+export type AppDeploymentStatusResponse = Awaited<ReturnType<typeof fetchAppDeploymentStatus>>;

@@ -1,0 +1,1 @@
+ALTER TABLE `apps` ADD `last_deployed_hash` text;

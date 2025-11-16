@@ -53,6 +53,9 @@ importers:
       nuxt-auth-utils:
         specifier: 0.5.25
         version: 0.5.25(magicast@0.5.1)
+      safe-stable-stringify:
+        specifier: ^2.5.0
+        version: 2.5.0
       typescript:
         specifier: ^5.9.3
         version: 5.9.3

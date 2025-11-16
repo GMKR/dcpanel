@@ -56,14 +56,18 @@ async function fetchAppWithServices(appId: string): Promise<AppWithServices> {
 async function updateAppStatus(
   appId: string,
   status: "idle" | "deploying" | "running" | "stopping" | "stopped" | "failed",
-  error?: string
+  error?: string,
+  deploymentHash?: string
 ) {
   await db
     .update(tables.apps)
     .set({
       status,
       lastError: error || null,
-      ...(status === "running" ? { lastDeployedAt: new Date().toISOString() } : {}),
+      ...(status === "running" ? {
+        lastDeployedAt: new Date().toISOString(),
+        lastDeployedHash: deploymentHash,
+      } : {}),
     })
     .where(eq(tables.apps.id, appId));
 }
@@ -122,8 +126,11 @@ export async function deployApp(appId: string): Promise<{ success: true; message
     console.log("Docker compose output:", stdout);
     if (stderr) console.error("Docker compose stderr:", stderr);
 
-    // 10. Update status to running
-    await updateAppStatus(appId, "running");
+    // 10. Calculate deployment hash
+    const deploymentHash = generateDeploymentHash(app);
+
+    // 11. Update status to running with deployment hash
+    await updateAppStatus(appId, "running", undefined, deploymentHash);
 
     return {
       success: true,

@@ -9,6 +9,7 @@ export const apps = sqliteTable('apps', {
   description: text(),
   status: text().notNull().$type<AppStatus>().default('idle'),
   lastDeployedAt: text(),
+  lastDeployedHash: text(),
   lastError: text(),
   ...timestamps
 })

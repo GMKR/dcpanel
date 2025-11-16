@@ -15,6 +15,13 @@
       "when": 1763191108226,
       "tag": "0001_normal_wolfpack",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1763308455081,
+      "tag": "0002_tough_gunslinger",
+      "breakpoints": true
     }
   ]
 }
