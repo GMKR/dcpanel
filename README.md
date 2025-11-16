@@ -1,6 +1,6 @@
-# Panel Console
+# DC Panel
 
-Panel Console is a self-hosted, web-based control panel for managing Docker containers. It simplifies the process of deploying and managing your applications by providing a user-friendly interface for configuring and deploying services. It uses Traefik as a reverse proxy to automatically handle HTTPS and routing for your services.
+DC Panel is a self-hosted, web-based control panel for managing Docker containers. It simplifies the process of deploying and managing your applications by providing a user-friendly interface for configuring and deploying services. It uses Traefik as a reverse proxy to automatically handle HTTPS and routing for your services.
 
 ## Features
 
@@ -12,7 +12,7 @@ Panel Console is a self-hosted, web-based control panel for managing Docker cont
 
 ## Getting Started
 
-These instructions will guide you through setting up Panel Console on your server.
+These instructions will guide you through setting up DC Panel on your server.
 
 ### Prerequisites
 
@@ -49,9 +49,9 @@ These instructions will guide you through setting up Panel Console on your serve
           - --accesslog=true
         networks:
           - traefik-network
-      panel:
+      dc-panel:
         build: ghcr.io/adzepcom/panel:latest
-        container_name: panel
+        container_name: dc-panel
         restart: unless-stopped
         depends_on:
           traefik:
@@ -66,24 +66,24 @@ These instructions will guide you through setting up Panel Console on your serve
           # Mount Docker socket so panel can manage containers
           - /var/run/docker.sock:/var/run/docker.sock
           # Persistent storage (database + apps - matches nuxt.config.ts runtimeConfig paths)
-          - ./data:/var/lib/panel
+          - ./data:/var/lib/dc-panel
         networks:
           - traefik-network
         labels:
           # Traefik routing
           - "traefik.enable=true"
-          - "traefik.http.routers.panel.rule=Host(`${PANEL_DOMAIN?Variable PANEL_DOMAIN is not set}`)"
-          - "traefik.http.routers.panel.entrypoints=websecure"
-          - "traefik.http.routers.panel.tls=true"
-          - "traefik.http.routers.panel.tls.certresolver=letsencrypt"
-          - "traefik.http.services.panel.loadbalancer.server.port=3000"
+          - "traefik.http.routers.dc-panel.rule=Host(`${DCPANEL_DOMAIN?Variable DCPANEL_DOMAIN is not set}`)"
+          - "traefik.http.routers.dc-panel.entrypoints=websecure"
+          - "traefik.http.routers.dc-panel.tls=true"
+          - "traefik.http.routers.dc-panel.tls.certresolver=letsencrypt"
+          - "traefik.http.services.dc-panel.loadbalancer.server.port=3000"
 
           # HTTP to HTTPS redirect
-          - "traefik.http.routers.panel-http.rule=Host(`${PANEL_DOMAIN?Variable PANEL_DOMAIN is not set}`)"
-          - "traefik.http.routers.panel-http.entrypoints=web"
-          - "traefik.http.routers.panel-http.middlewares=panel-https-redirect"
-          - "traefik.http.middlewares.panel-https-redirect.redirectscheme.scheme=https"
-          - "traefik.http.middlewares.panel-https-redirect.redirectscheme.permanent=true"
+          - "traefik.http.routers.dc-panel-http.rule=Host(`${DCPANEL_DOMAIN?Variable DCPANEL_DOMAIN is not set}`)"
+          - "traefik.http.routers.dc-panel-http.entrypoints=web"
+          - "traefik.http.routers.dc-panel-http.middlewares=dc-panel-https-redirect"
+          - "traefik.http.middlewares.dc-panel-https-redirect.redirectscheme.scheme=https"
+          - "traefik.http.middlewares.dc-panel-https-redirect.redirectscheme.permanent=true"
 
     networks:
       traefik-network:
@@ -96,29 +96,29 @@ These instructions will guide you through setting up Panel Console on your serve
     Create a `.env` file in the same directory as the `docker-compose.yml` file and add the following line, replacing `your-domain.com` with your actual domain:
 
     ```
-    PANEL_DOMAIN=your-domain.com
+    DCPANEL_DOMAIN=your-domain.com
     ```
 
 3.  **Start the application:**
 
-    Run the following command to start the Panel Console and Traefik:
+    Run the following command to start the DC Panel and Traefik:
 
     ```bash
     docker-compose up -d
     ```
 
-4.  **Access the Panel Console:**
+4.  **Access the DC Panel:**
 
-    Open your web browser and navigate to `https://your-domain.com`. You should see the Panel Console interface.
+    Open your web browser and navigate to `https://your-domain.com`. You should see the DC Panel interface.
 
 ## How It Works
 
-Panel Console is a Nuxt.js application that runs in a Docker container. It uses a SQLite database to store its configuration. The main components are:
+DC Panel is a Nuxt.js application that runs in a Docker container. It uses a SQLite database to store its configuration. The main components are:
 
-- **Panel Service:** The main web application that you interact with.
+- **DC Panel Service:** The main web application that you interact with.
 - **Traefik Service:** A reverse proxy that handles incoming traffic and routes it to the appropriate services. It also automatically obtains SSL certificates from Let's Encrypt.
 
-When you create an "app" and add "services" to it through the Panel Console interface, the application generates a `docker-compose.yml` file for that app and uses the Docker socket to deploy it.
+When you create an "app" and add "services" to it through the DC Panel interface, the application generates a `docker-compose.yml` file for that app and uses the Docker socket to deploy it.
 
 ### Apps and Services
 
@@ -127,18 +127,17 @@ When you create an "app" and add "services" to it through the Panel Console inte
 
 ### Routing and HTTPS
 
-When you define a route for a service, Panel Console automatically adds the necessary labels to the service's configuration so that Traefik can discover it and route traffic to it. If you have a domain name configured, Traefik will also automatically obtain an SSL certificate for that domain, enabling HTTPS.
+When you define a route for a service, DC Panel automatically adds the necessary labels to the service's configuration so that Traefik can discover it and route traffic to it. If you have a domain name configured, Traefik will also automatically obtain an SSL certificate for that domain, enabling HTTPS.
 
 ## Development
 
-If you want to contribute to the development of Panel Console, you'll need to clone the repository:
+If you want to contribute to the development of DC Panel, you'll need to clone the repository:
 
 1.  **Clone the repository:**
 
     ```bash
-    git clone https://github.com/your-username/panel-console.git
-    cd panel-console
-    ```
+    git clone https://github.com/your-username/dc-panel.git
+    cd dc-panel    ```
 
 2.  **Install dependencies:**
 

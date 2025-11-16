@@ -21,9 +21,9 @@ services:
       - --accesslog=true
     networks:
       - traefik-network
-  panel:
-    build: ghcr.io/adzepcom/panel:latest
-    container_name: panel
+  dc-panel:
+    build: ghcr.io/uptitude/dc-panel:latest
+    container_name: dc-panel
     restart: unless-stopped
     depends_on:
       traefik:
@@ -38,24 +38,24 @@ services:
       # Mount Docker socket so panel can manage containers
       - /var/run/docker.sock:/var/run/docker.sock
       # Persistent storage (database + apps - matches nuxt.config.ts runtimeConfig paths)
-      - ./data:/var/lib/panel
+      - ./data:/var/lib/dc-panel
     networks:
       - traefik-network
     labels:
       # Traefik routing
       - "traefik.enable=true"
-      - "traefik.http.routers.panel.rule=Host(`${PANEL_DOMAIN?Variable PANEL_DOMAIN is not set}`)"
-      - "traefik.http.routers.panel.entrypoints=websecure"
-      - "traefik.http.routers.panel.tls=true"
-      - "traefik.http.routers.panel.tls.certresolver=letsencrypt"
-      - "traefik.http.services.panel.loadbalancer.server.port=3000"
+      - "traefik.http.routers.dc-panel.rule=Host(`${DCPANEL_DOMAIN?Variable DCPANEL_DOMAIN is not set}`)"
+      - "traefik.http.routers.dc-panel.entrypoints=websecure"
+      - "traefik.http.routers.dc-panel.tls=true"
+      - "traefik.http.routers.dc-panel.tls.certresolver=letsencrypt"
+      - "traefik.http.services.dc-panel.loadbalancer.server.port=3000"
 
       # HTTP to HTTPS redirect
-      - "traefik.http.routers.panel-http.rule=Host(`${PANEL_DOMAIN?Variable PANEL_DOMAIN is not set}`)"
-      - "traefik.http.routers.panel-http.entrypoints=web"
-      - "traefik.http.routers.panel-http.middlewares=panel-https-redirect"
-      - "traefik.http.middlewares.panel-https-redirect.redirectscheme.scheme=https"
-      - "traefik.http.middlewares.panel-https-redirect.redirectscheme.permanent=true"
+      - "traefik.http.routers.dc-panel-http.rule=Host(`${DCPANEL_DOMAIN?Variable DCPANEL_DOMAIN is not set}`)"
+      - "traefik.http.routers.dc-panel-http.entrypoints=web"
+      - "traefik.http.routers.dc-panel-http.middlewares=dc-panel-https-redirect"
+      - "traefik.http.middlewares.dc-panel-https-redirect.redirectscheme.scheme=https"
+      - "traefik.http.middlewares.dc-panel-https-redirect.redirectscheme.permanent=true"
 
 networks:
   traefik-network:

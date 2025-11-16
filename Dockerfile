@@ -28,9 +28,9 @@ RUN apk add --no-cache dumb-init curl
 WORKDIR /app
 
 # Create data directory with proper permissions
-RUN mkdir -p /var/lib/panel && \
-    chown -R node:node /var/lib/panel && \
-    chmod -R 755 /var/lib/panel
+RUN mkdir -p /var/lib/dc-panel && \
+    chown -R node:node /var/lib/dc-panel && \
+    chmod -R 755 /var/lib/dc-panel
 
 # Copy application files from builder
 COPY --from=builder --chown=node:node /app/.output ./

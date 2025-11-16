@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/vue-query";
 import { fetchApps } from "~/composables/useApps";
 
 useHead({
-  title: 'Applications',
+  title: 'DC Panel',
 });
 
 const { data: apps, suspense } = useQuery({

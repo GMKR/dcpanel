@@ -22,11 +22,11 @@ export default defineNuxtConfig({
   },
   runtimeConfig: {
     database: {
-      url: "file:/var/lib/panel/db.sqlite",
+      url: "file:/var/lib/dc-panel/db.sqlite",
       logger: false,
     },
     apps: {
-      dir: "/var/lib/panel/apps",
+      dir: "/var/lib/dc-panel/apps",
     },
     user: {
       username: "admin",
