@@ -30,11 +30,11 @@ const onSubmit = (event: FormSubmitEvent<AuthSignInBody>) => {
 <template>
   <UForm class="space-y-4" :schema="AuthSignInBodySchema" :state="state" @submit="onSubmit">
     <UFormField label="Username" required>
-      <UInput v-model="state.username" required />
+      <UInput v-model="state.username" required type="text" />
       </UFormField>
       
     <UFormField label="Password" required>
-      <UInput v-model="state.password" required />
+      <UInput v-model="state.password" required type="password" />
       </UFormField>
     <div class="flex justify-end">
       <UButton type="submit" color="primary" :loading="isPending">Sign In</UButton>
