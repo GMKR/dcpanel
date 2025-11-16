@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useQuery, useMutation } from "@tanstack/vue-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/vue-query";
 import type { TableColumn } from "@nuxt/ui";
 
 useHead({
@@ -114,7 +114,7 @@ const isSelected = (containerId: string) => {
           <UButton
             icon="i-lucide-refresh-cw"
             variant="ghost"
-            @click="refetch"
+            @click="refetch()"
           >
             Refresh
           </UButton>
@@ -132,7 +132,7 @@ const isSelected = (containerId: string) => {
         <template #actions>
           <UButton
             icon="i-lucide-refresh-cw"
-            @click="refetch"
+            @click="refetch()"
           >
             Refresh
           </UButton>
