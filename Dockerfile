@@ -22,8 +22,9 @@ RUN cp -r server/database .output/server/database
 # Runtime stage
 FROM node:24-alpine AS runtime
 
-# Install dumb-init for proper signal handling and curl for healthchecks
-RUN apk add --no-cache dumb-init curl
+# Install dumb-init for proper signal handling, curl for healthchecks, and docker-cli along with docker-compose for container management
+# Docker CLI is needed to execute docker compose commands (socket is mounted from host)
+RUN apk add --no-cache dumb-init curl docker-cli docker-compose
 
 # Create app directory and set ownership
 WORKDIR /app
