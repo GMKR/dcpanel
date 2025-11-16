@@ -22,7 +22,7 @@ services:
     networks:
       - traefik-network
   dc-panel:
-    build: ghcr.io/uptitude/dc-panel:latest
+    image: ghcr.io/uptitude/dc-panel:latest
     container_name: dc-panel
     restart: unless-stopped
     depends_on:
