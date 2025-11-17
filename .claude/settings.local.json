@@ -7,7 +7,8 @@
       "mcp__nuxt-ui-remote__get_component_metadata",
       "Bash(pnpm nuxt prepare:*)",
       "Bash(pnpm typecheck:*)",
-      "Bash(pnpm lint:fix:*)"
+      "Bash(pnpm lint:fix:*)",
+      "WebFetch(domain:nitro.build)"
     ],
     "deny": [],
     "ask": []
