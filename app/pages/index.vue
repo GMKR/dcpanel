@@ -29,6 +29,13 @@ const handleCreateSuccess = (data: AppCreateResponse) => {
         </div>
         <div class="flex gap-3">
           <UButton
+            icon="i-lucide-database"
+            variant="outline"
+            to="/registries"
+          >
+            Docker Registries
+          </UButton>
+          <UButton
             icon="i-lucide-container"
             variant="outline"
             to="/orphans"

@@ -14,6 +14,7 @@ export default eventHandler(async (event) => {
         await tx.update(tables.services).set({
           name: serviceData.name,
           image: serviceData.image,
+          registryId: serviceData.registryId,
           pullPolicy: serviceData.pullPolicy,
           command: serviceData.command || undefined,
           restartPolicy: serviceData.restartPolicy || 'on-failure',

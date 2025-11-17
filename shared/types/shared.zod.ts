@@ -214,3 +214,44 @@ export const DeploymentRollbackBodySchema = z.object({
   targetVersionId: z.string(),
 });
 export type DeploymentRollbackBody = z.infer<typeof DeploymentRollbackBodySchema>;
+
+
+// Registry Type Schema
+export const RegistryTypeSchema = z.enum([
+  "docker_hub",
+  "github",
+  "aws_ecr",
+  "google_gcr",
+  "azure_acr",
+  "custom",
+]);
+export type RegistryType = z.infer<typeof RegistryTypeSchema>;
+
+
+// Registry Schemas
+export const RegistryCreateBodySchema = z.object({
+  name: z.string().min(1, "Name is required").max(100),
+  registryType: RegistryTypeSchema,
+  registryUrl: z.string().min(1, "Registry URL is required").max(255),
+  username: z.string().optional(),
+  password: z.string().optional(),
+  email: z.string().optional(),
+  isDefault: z.boolean().default(false),
+});
+export type RegistryCreateBody = z.infer<typeof RegistryCreateBodySchema>;
+
+export const RegistryUpdateBodySchema = z.object({
+  name: z.string().min(1, "Name is required").max(100).optional(),
+  registryType: RegistryTypeSchema.optional(),
+  registryUrl: z.string().min(1, "Registry URL is required").max(255).optional(),
+  username: z.string().optional(),
+  password: z.string().optional(),
+  email: z.string().optional(),
+  isDefault: z.boolean().optional(),
+});
+export type RegistryUpdateBody = z.infer<typeof RegistryUpdateBodySchema>;
+
+export const RegistryListQuerySchema = PaginationQuerySchema.extend({
+  registryType: RegistryTypeSchema.optional(),
+});
+export type RegistryListQuery = z.infer<typeof RegistryListQuerySchema>;

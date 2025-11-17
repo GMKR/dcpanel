@@ -28,6 +28,10 @@ const restartPolicyOptions = [
       <UInput v-model="model.image" placeholder="nginx:latest" required />
     </UFormField>
 
+    <UFormField label="Docker Registry (optional)">
+      <RegistrySelect v-model="model.registryId" placeholder="Select a registry (uses default if not set)" />
+    </UFormField>
+
     <UFormField label="Pull Policy">
       <USelectMenu v-model="model.pullPolicy" :items="pullPolicyOptions" value-key="value">
         <template #item="{ item }">

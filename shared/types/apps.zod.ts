@@ -70,6 +70,7 @@ export type ServiceCreateBody = z.infer<typeof ServiceCreateBodySchema>;
 export const ServiceConfigureBodySchema = z.object({
   name: z.string().min(1, "Name is required"),
   image: z.string().min(1, "Image is required"),
+  registryId: z.string().optional(),
   pullPolicy: ContainerPullPolicySchema.optional(),
   restartPolicy: ContainerRestartPolicySchema.optional(),
   command: z.string().optional(),

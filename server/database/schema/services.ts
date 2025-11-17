@@ -1,6 +1,7 @@
 import { index, integer, sqliteTable, text, unique } from "drizzle-orm/sqlite-core";
 import { dbId, timestamps } from "../utils/columns";
 import { apps } from "./apps";
+import { dockerRegistries } from "./registries";
 import type { ContainerDependencyCondition, ContainerHealthCheck, ContainerLimits, ContainerPortProtocol, ContainerPullPolicy, ContainerRestartPolicy, ContainerVolumeType } from "../../../shared/types/shared.zod";
 
 
@@ -13,6 +14,10 @@ export const services = sqliteTable('services', {
   name: text().notNull(),
   description: text(),
   image: text(),
+  registryId: text().references(() => dockerRegistries.id, {
+    onDelete: 'set null',
+    onUpdate: 'cascade',
+  }),
   pullPolicy: text().notNull().$type<ContainerPullPolicy>().default('missing'),
   restartPolicy: text().notNull().$type<ContainerRestartPolicy>().default('on-failure'),
   command: text(),
@@ -22,6 +27,7 @@ export const services = sqliteTable('services', {
 }, (t) => [
   unique().on(t.appId, t.name),
   index('service_app_id_idx').on(t.appId),
+  index('service_registry_id_idx').on(t.registryId),
 ])
 
 
