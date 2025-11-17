@@ -2,9 +2,17 @@ import { relations } from "drizzle-orm";
 import { apps } from "./apps";
 import { serviceDependencies, serviceEnvVars, serviceNetworks, servicePorts, serviceVolumes, services } from "./services";
 import { serviceRoutes } from "./routes";
+import { secrets } from "./secrets";
+import { deploymentHistory } from "./deployments";
 
-export const appRelations = relations(apps, ({ many }) => ({
+export const appRelations = relations(apps, ({ many, one }) => ({
   services: many(services),
+  secrets: many(secrets),
+  deploymentHistory: many(deploymentHistory),
+  activeDeployment: one(deploymentHistory, {
+    fields: [apps.activeDeploymentHistoryId],
+    references: [deploymentHistory.id],
+  }),
 }))
 
 export const serviceRelations = relations(services, ({ many, one }) => ({
@@ -71,6 +79,24 @@ export const serviceRouteRelations = relations(serviceRoutes, ({ one }) => ({
   service: one(services, {
     fields: [serviceRoutes.serviceId],
     references: [services.id],
+  }),
+}))
+
+export const secretRelations = relations(secrets, ({ one }) => ({
+  app: one(apps, {
+    fields: [secrets.appId],
+    references: [apps.id],
+  }),
+}))
+
+export const deploymentHistoryRelations = relations(deploymentHistory, ({ one }) => ({
+  app: one(apps, {
+    fields: [deploymentHistory.appId],
+    references: [apps.id],
+  }),
+  rollbackFrom: one(deploymentHistory, {
+    fields: [deploymentHistory.rollbackFromId],
+    references: [deploymentHistory.id],
   }),
 }))
 

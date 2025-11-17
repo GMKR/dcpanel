@@ -73,11 +73,12 @@ async function updateAppStatus(
 }
 
 /**
- * Deploy an application (ATOMIC operation)
+ * Deploy an application (ATOMIC operation with deployment history)
  */
 export async function deployApp(appId: string): Promise<{ success: true; message: string }> {
   const appDir = getAppDir(appId);
   const composePath = getComposeFilePath(appId);
+  let deploymentHistoryId: string | undefined;
 
   try {
     // 1. Update status to deploying
@@ -100,16 +101,26 @@ export async function deployApp(appId: string): Promise<{ success: true; message
       throw new Error(`Circular dependency detected: ${errorMessages}`);
     }
 
-    // 5. Generate docker-compose content
+    // 5. Create deployment version with config snapshot
+    const { deploymentHistory } = await createDeploymentVersion(app);
+    deploymentHistoryId = deploymentHistory.id;
+
+    // 6. Update deployment status to building
+    await db
+      .update(tables.deploymentHistory)
+      .set({ status: "BUILDING" })
+      .where(eq(tables.deploymentHistory.id, deploymentHistoryId));
+
+    // 7. Generate docker-compose content
     const composeContent = generateDockerCompose(app);
 
-    // 6. Create app directory if it doesn't exist
+    // 8. Create app directory if it doesn't exist
     await mkdir(appDir, { recursive: true });
 
-    // 7. Write docker-compose.yml
+    // 9. Write docker-compose.yml
     await writeFile(composePath, composeContent, "utf-8");
 
-    // 8. Validate docker-compose file
+    // 10. Validate docker-compose file
     try {
       await execAsync(`docker compose -f ${composePath} config --quiet`, { cwd: appDir });
     } catch (error) {
@@ -117,7 +128,13 @@ export async function deployApp(appId: string): Promise<{ success: true; message
       throw new Error(`Invalid compose file: ${errorMessage}`);
     }
 
-    // 9. Run docker compose up -d
+    // 11. Update deployment status to deploying
+    await db
+      .update(tables.deploymentHistory)
+      .set({ status: "DEPLOYING" })
+      .where(eq(tables.deploymentHistory.id, deploymentHistoryId));
+
+    // 12. Run docker compose up -d
     const { stdout, stderr } = await execAsync(
       `docker compose -f ${composePath} up -d`,
       { cwd: appDir }
@@ -126,15 +143,12 @@ export async function deployApp(appId: string): Promise<{ success: true; message
     console.log("Docker compose output:", stdout);
     if (stderr) console.error("Docker compose stderr:", stderr);
 
-    // 10. Calculate deployment hash
-    const deploymentHash = generateDeploymentHash(app);
-
-    // 11. Update status to running with deployment hash
-    await updateAppStatus(appId, "running", undefined, deploymentHash);
+    // 13. Mark deployment as active
+    await markDeploymentActive(appId, deploymentHistoryId, deploymentHistory.deploymentHash);
 
     return {
       success: true,
-      message: `App ${app.name} deployed successfully`,
+      message: `App ${app.name} deployed successfully (version ${deploymentHistory.version})`,
     };
   } catch (error) {
     // Atomic cleanup: if deployment fails, clean up and mark as failed
@@ -145,6 +159,11 @@ export async function deployApp(appId: string): Promise<{ success: true; message
       await rm(appDir, { recursive: true, force: true });
     } catch (cleanupError) {
       console.error("Cleanup failed:", cleanupError);
+    }
+
+    // Update deployment history as failed
+    if (deploymentHistoryId) {
+      await markDeploymentFailed(deploymentHistoryId, errorMessage);
     }
 
     // Update DB status to failed
@@ -271,7 +290,7 @@ export async function detectOrphanContainers(): Promise<OrphanContainer[]> {
       .map(line => {
         const [containerId, containerName, image, status] = line.split("|");
         // Parse container name: dc-panel_${app.id}_${service.name}
-        const match = containerName.match(/^dc-panel_([^_]+)_(.+)$/);
+        const match = containerName!.match(/^dc-panel_([^_]+)_(.+)$/);
         if (!match) return null;
 
         return {

@@ -89,3 +89,14 @@ export const ServiceRouteParamsSchema = ServiceParamsSchema.extend({
   routeId: z.uuidv7(),
 });
 export type ServiceRouteParams = z.infer<typeof ServiceRouteParamsSchema>;
+
+export const SecretParamsSchema = AppParamsSchema.extend({
+  secretId: z.uuidv7(),
+});
+export type SecretParams = z.infer<typeof SecretParamsSchema>;
+
+
+export const DeploymentParamsSchema = AppParamsSchema.extend({
+  deploymentId: z.uuidv7(),
+});
+export type DeploymentParams = z.infer<typeof DeploymentParamsSchema>;

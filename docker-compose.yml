@@ -41,6 +41,7 @@ services:
       - NUXT_AUTH_USER_USERNAME=${DCPANEL_USERNAME:?Variable DCPANEL_USERNAME is not set}
       - NUXT_AUTH_USER_PASSWORD=${DCPANEL_PASSWORD:?Variable DCPANEL_PASSWORD is not set}
       - NUXT_SESSION_PASSWORD=${DCPANEL_SESSION_PASSWORD:?Variable DCPANEL_SESSION_PASSWORD is not set. You won't be able to access the panel if you don't set this.}
+      - NUXT_SECRET_ENCRYPTION_KEY=${DCPANEL_SECRET_ENCRYPTION_KEY:?Variable DCPANEL_SECRET_ENCRYPTION_KEY is not set. You won't be able to access the panel if you don't set this.}
     networks:
       - traefik-network
     labels:

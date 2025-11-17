@@ -38,6 +38,9 @@ export default defineNuxtConfig({
         username: "admin",
         password: "admin",
       }
+    },
+    secret: {
+      encryptionKey: "",
     }
   },
   experimental: {

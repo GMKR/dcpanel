@@ -112,3 +112,96 @@ export const AuthSignInBodySchema = z.object({
   password: z.string(),
 });
 export type AuthSignInBody = z.infer<typeof AuthSignInBodySchema>;
+
+
+// Deployment History Schemas
+export const DeploymentHistoryStatusSchema = z.enum([
+  "PENDING",
+  "BUILDING",
+  "DEPLOYING",
+  "ACTIVE",
+  "ROLLED_BACK",
+  "FAILED",
+]);
+export type DeploymentHistoryStatus = z.infer<typeof DeploymentHistoryStatusSchema>;
+
+export const SecretReferenceSchema = z.object({
+  key: z.string(),
+  secretId: z.string(),
+  version: z.number().int().positive(),
+});
+export type SecretReference = z.infer<typeof SecretReferenceSchema>;
+
+export const DeploymentConfigSnapshotSchema = z.object({
+  app: z.object({
+    name: z.string(),
+    image: z.string(),
+    command: z.string().optional(),
+    workingDir: z.string().optional(),
+  }),
+  environment: z.record(z.string(), z.string()).optional(), // Non-secret env vars only
+  secrets: z.array(SecretReferenceSchema).optional(),
+  resources: ContainerLimitsSchema.optional(),
+  healthCheck: ContainerHealthCheckSchema.optional(),
+  ports: z.array(z.object({
+    containerPort: z.number().int().min(1).max(65535),
+    hostPort: z.number().int().min(1).max(65535).optional(),
+    protocol: ContainerPortProtocolSchema,
+  })).optional(),
+  volumes: z.array(z.object({
+    name: z.string(),
+    type: ContainerVolumeTypeSchema,
+    source: z.string().optional(),
+    target: z.string(),
+    readOnly: z.boolean().optional(),
+  })).optional(),
+  networks: z.array(z.object({
+    name: z.string(),
+  })).optional(),
+  routes: z.array(z.object({
+    type: RouteTypeSchema,
+    domain: z.string().optional(),
+    path: z.string().optional(),
+    priority: z.number().int(),
+    tlsEnabled: z.boolean(),
+    targetPort: z.number().int().min(1).max(65535),
+    stripPrefix: z.boolean(),
+  })).optional(),
+  dependencies: z.array(z.object({
+    serviceName: z.string(),
+    condition: ContainerDependencyConditionSchema,
+  })).optional(),
+  restartPolicy: ContainerRestartPolicySchema,
+});
+export type DeploymentConfigSnapshot = z.infer<typeof DeploymentConfigSnapshotSchema>;
+
+
+// Secret Schemas
+export const SecretCreateBodySchema = z.object({
+  key: z.string().min(1, "Key is required").max(255),
+  value: z.string().min(1, "Value is required"),
+});
+export type SecretCreateBody = z.infer<typeof SecretCreateBodySchema>;
+
+export const SecretUpdateBodySchema = z.object({
+  value: z.string().min(1, "Value is required"),
+});
+export type SecretUpdateBody = z.infer<typeof SecretUpdateBodySchema>;
+
+export const SecretListQuerySchema = PaginationQuerySchema.extend({
+  appId: z.string(),
+});
+export type SecretListQuery = z.infer<typeof SecretListQuerySchema>;
+
+
+// Deployment History Query Schemas
+export const DeploymentHistoryListQuerySchema = PaginationQuerySchema.extend({
+  appId: z.string(),
+  status: DeploymentHistoryStatusSchema.optional(),
+});
+export type DeploymentHistoryListQuery = z.infer<typeof DeploymentHistoryListQuerySchema>;
+
+export const DeploymentRollbackBodySchema = z.object({
+  targetVersionId: z.string(),
+});
+export type DeploymentRollbackBody = z.infer<typeof DeploymentRollbackBodySchema>;
