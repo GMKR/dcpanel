@@ -25,6 +25,7 @@ export interface AppWithServices extends App {
 
 interface ComposeService {
   image: string;
+  pull_policy?: string;
   restart: string;
   container_name: string;
   command?: string;
@@ -83,6 +84,7 @@ export function generateDockerCompose(app: AppWithServices): string {
 
     const serviceConfig: ComposeService = {
       image: service.image,
+      pull_policy: service.pullPolicy,
       restart: service.restartPolicy,
       container_name: `dc-panel_${app.id}_${service.name}`,
     };

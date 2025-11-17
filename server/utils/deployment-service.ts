@@ -129,7 +129,18 @@ export async function deployApp(appId: string): Promise<{ success: true; message
       .set({ status: "DEPLOYING" })
       .where(eq(tables.deploymentHistory.id, deploymentHistoryId));
 
-    // 12. Run docker compose up -d
+    // 12. Pull images (respects pull_policy from docker-compose.yml)
+    try {
+      const { stdout: pullStdout } = await execAsync(
+        `docker compose -f ${composePath} pull`,
+        { cwd: appDir }
+      );
+      console.log("Docker compose pull output:", pullStdout);
+    } catch (pullError) {
+      console.warn("Image pull warning (may be expected if using local images or pull policy 'never'):", pullError instanceof Error ? pullError.message : pullError);
+    }
+
+    // 13. Run docker compose up -d (will use pulled images)
     const { stdout, stderr } = await execAsync(
       `docker compose -f ${composePath} up -d`,
       { cwd: appDir }
@@ -138,7 +149,7 @@ export async function deployApp(appId: string): Promise<{ success: true; message
     console.log("Docker compose output:", stdout);
     if (stderr) console.error("Docker compose stderr:", stderr);
 
-    // 13. Mark deployment as active
+    // 14. Mark deployment as active
     await markDeploymentActive(appId, deploymentHistoryId);
 
     return {

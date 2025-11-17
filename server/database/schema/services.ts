@@ -1,7 +1,7 @@
 import { index, integer, sqliteTable, text, unique } from "drizzle-orm/sqlite-core";
 import { dbId, timestamps } from "../utils/columns";
 import { apps } from "./apps";
-import type { ContainerDependencyCondition, ContainerHealthCheck, ContainerLimits, ContainerPortProtocol, ContainerRestartPolicy, ContainerVolumeType } from "../../../shared/types/shared.zod";
+import type { ContainerDependencyCondition, ContainerHealthCheck, ContainerLimits, ContainerPortProtocol, ContainerPullPolicy, ContainerRestartPolicy, ContainerVolumeType } from "../../../shared/types/shared.zod";
 
 
 export const services = sqliteTable('services', {
@@ -13,6 +13,7 @@ export const services = sqliteTable('services', {
   name: text().notNull(),
   description: text(),
   image: text(),
+  pullPolicy: text().notNull().$type<ContainerPullPolicy>().default('missing'),
   restartPolicy: text().notNull().$type<ContainerRestartPolicy>().default('on-failure'),
   command: text(),
   limits: text({ mode: "json" }).$type<ContainerLimits>(),

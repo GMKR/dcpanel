@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ContainerHealthCheckSchema, ContainerLimitsSchema, ContainerPortProtocolSchema, ContainerRestartPolicySchema, ContainerVolumeTypeSchema  } from "./shared.zod";
+import { ContainerHealthCheckSchema, ContainerLimitsSchema, ContainerPortProtocolSchema, ContainerPullPolicySchema, ContainerRestartPolicySchema, ContainerVolumeTypeSchema  } from "./shared.zod";
 
 export const AppCreateBodySchema = z.object({
   name: z.string().min(1),
@@ -70,6 +70,7 @@ export type ServiceCreateBody = z.infer<typeof ServiceCreateBodySchema>;
 export const ServiceConfigureBodySchema = z.object({
   name: z.string().min(1, "Name is required"),
   image: z.string().min(1, "Image is required"),
+  pullPolicy: ContainerPullPolicySchema.optional(),
   restartPolicy: ContainerRestartPolicySchema.optional(),
   command: z.string().optional(),
   ports: z.array(ServicePortSchema).optional(),

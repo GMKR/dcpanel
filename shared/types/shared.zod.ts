@@ -53,6 +53,15 @@ export const ContainerDependencyConditionSchema = z.enum([
 export type ContainerDependencyCondition = z.infer<typeof ContainerDependencyConditionSchema>;
 
 
+export const ContainerPullPolicySchema = z.enum([
+  "always",
+  "never",
+  "missing",
+  "if_not_present",
+]);
+export type ContainerPullPolicy = z.infer<typeof ContainerPullPolicySchema>;
+
+
 export const AppStatusSchema = z.enum([
   "idle",
   "deploying",

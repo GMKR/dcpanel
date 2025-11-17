@@ -1,0 +1,1 @@
+ALTER TABLE `services` ADD `pull_policy` text DEFAULT 'missing' NOT NULL;
