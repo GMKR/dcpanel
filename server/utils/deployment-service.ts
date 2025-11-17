@@ -1,10 +1,7 @@
 import { eq } from "drizzle-orm";
 import { mkdir, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { exec } from "node:child_process";
-import { promisify } from "node:util";
-
-const execAsync = promisify(exec);
+import { execa, type ExecaError } from "execa";
 
 // Base directory for all app deployments (should be mounted in Docker)
 const APPS_BASE_DIR = useRuntimeConfig().apps.dir;
@@ -117,9 +114,11 @@ export async function deployApp(appId: string): Promise<{ success: true; message
 
     // 10. Validate docker-compose file
     try {
-      await execAsync(`docker compose -f ${composePath} config --quiet`, { cwd: appDir });
+      await execa("docker", ["compose", "-f", composePath, "config", "--quiet"], {
+        cwd: appDir,
+      });
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Unknown validation error";
+      const errorMessage = (error as ExecaError).stderr || (error as Error).message || "Unknown validation error";
       throw new Error(`Invalid compose file: ${errorMessage}`);
     }
 
@@ -131,20 +130,22 @@ export async function deployApp(appId: string): Promise<{ success: true; message
 
     // 12. Pull images (respects pull_policy from docker-compose.yml)
     try {
-      const { stdout: pullStdout } = await execAsync(
-        `docker compose -f ${composePath} pull`,
-        { cwd: appDir }
-      );
+      const { stdout: pullStdout } = await execa("docker", ["compose", "-f", composePath, "pull"], {
+        cwd: appDir,
+        timeout: 600000, // 10 min timeout for large images
+      });
       console.log("Docker compose pull output:", pullStdout);
     } catch (pullError) {
-      console.warn("Image pull warning (may be expected if using local images or pull policy 'never'):", pullError instanceof Error ? pullError.message : pullError);
+      const errorMessage = (pullError as ExecaError).stderr || (pullError as Error).message;
+      console.warn("Image pull warning (may be expected if using local images or pull policy 'never'):", errorMessage);
     }
 
     // 13. Run docker compose up -d (will use pulled images)
-    const { stdout, stderr } = await execAsync(
-      `docker compose -f ${composePath} up -d`,
-      { cwd: appDir }
-    );
+    const { stdout, stderr } = await execa("docker", ["compose", "-f", composePath, "up", "-d"], {
+      cwd: appDir,
+      timeout: 300000, // 5 min timeout
+      all: true,
+    });
 
     console.log("Docker compose output:", stdout);
     if (stderr) console.error("Docker compose stderr:", stderr);
@@ -158,7 +159,9 @@ export async function deployApp(appId: string): Promise<{ success: true; message
     };
   } catch (error) {
     // Atomic cleanup: if deployment fails, clean up and mark as failed
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    const errorMessage = (error as ExecaError).stderr
+      ? `${(error as ExecaError).stderr} (exit code: ${(error as ExecaError).exitCode})`
+      : (error as Error).message || "Unknown error";
 
     try {
       // Try to clean up the directory
@@ -191,10 +194,10 @@ export async function stopApp(appId: string): Promise<{ success: true; message: 
     await updateAppStatus(appId, "stopping");
 
     // 2. Run docker compose down
-    const { stdout, stderr } = await execAsync(
-      `docker compose -f ${composePath} down`,
-      { cwd: appDir }
-    );
+    const { stdout, stderr } = await execa("docker", ["compose", "-f", composePath, "down"], {
+      cwd: appDir,
+      timeout: 120000, // 2 min timeout
+    });
 
     console.log("Docker compose down output:", stdout);
     if (stderr) console.error("Docker compose down stderr:", stderr);
@@ -210,7 +213,8 @@ export async function stopApp(appId: string): Promise<{ success: true; message: 
       message: "App stopped successfully",
     };
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    const execaErr = error as ExecaError;
+    const errorMessage = execaErr.stderr?.toString() || execaErr.message || "Unknown error";
     await updateAppStatus(appId, "failed", errorMessage);
     throw new Error(`Stop failed: ${errorMessage}`);
   }
@@ -233,35 +237,85 @@ export async function restartApp(appId: string): Promise<{ success: true; messag
     // Then deploy
     return await deployApp(appId);
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    const errorMessage = (error as ExecaError).stderr || (error as Error).message || "Unknown error";
     throw new Error(`Restart failed: ${errorMessage}`);
   }
 }
 
 /**
- * Get app logs
+ * Get app logs (non-streaming)
  */
 export async function getAppLogs(
   appId: string,
-  options?: { tail?: number; follow?: boolean }
+  options?: { tail?: number }
 ): Promise<string> {
   const composePath = getComposeFilePath(appId);
   const appDir = getAppDir(appId);
 
   try {
-    const tailFlag = options?.tail ? `--tail=${options.tail}` : "";
-    const followFlag = options?.follow ? "-f" : "";
+    const args = ["compose", "-f", composePath, "logs"];
 
-    const { stdout } = await execAsync(
-      `docker compose -f ${composePath} logs ${tailFlag} ${followFlag}`.trim(),
-      { cwd: appDir }
-    );
+    if (options?.tail) {
+      args.push(`--tail=${options.tail}`);
+    }
+
+    const { stdout } = await execa("docker", args, {
+      cwd: appDir,
+      timeout: 30000, // 30 sec timeout
+    });
 
     return stdout;
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    const errorMessage = (error as ExecaError).stderr || (error as Error).message || "Unknown error";
     throw new Error(`Failed to get logs: ${errorMessage}`);
   }
+}
+
+/**
+ * Stream app logs in real-time
+ */
+export async function streamAppLogs(
+  appId: string,
+  onData: (data: string) => void,
+  options?: { tail?: number }
+): Promise<() => void> {
+  const composePath = getComposeFilePath(appId);
+  const appDir = getAppDir(appId);
+
+  const args = ["compose", "-f", composePath, "logs", "-f"];
+
+  if (options?.tail) {
+    args.push(`--tail=${options.tail}`);
+  }
+
+  const subprocess = execa("docker", args, {
+    cwd: appDir,
+    buffer: false, // Don't buffer output for streaming
+  });
+
+  // Handle stdout data
+  subprocess.stdout?.on("data", (chunk: Buffer) => {
+    onData(chunk.toString());
+  });
+
+  // Handle stderr data
+  subprocess.stderr?.on("data", (chunk: Buffer) => {
+    onData(chunk.toString());
+  });
+
+  // Handle errors
+  subprocess.catch((error: ExecaError) => {
+    if (error.isTerminated) {
+      // Process was intentionally killed, not an error
+      return;
+    }
+    onData(`\nError streaming logs: ${error.message}\n`);
+  });
+
+  // Return cleanup function
+  return () => {
+    subprocess.kill("SIGTERM");
+  };
 }
 
 /**
@@ -281,10 +335,12 @@ export interface OrphanContainer {
  */
 export async function detectOrphanContainers(): Promise<OrphanContainer[]> {
   try {
-    // Get all running containers with dc-panel prefix
-    const { stdout } = await execAsync(
-      'docker ps -a --filter "name=dc-panel_" --format "{{.ID}}|{{.Names}}|{{.Image}}|{{.Status}}"'
-    );
+    // Get all running containers with dc-panel prefix using JSON format
+    const { stdout } = await execa("docker", [
+      "ps", "-a",
+      "--filter", "name=dc-panel_",
+      "--format", "{{json .}}",
+    ]);
 
     if (!stdout.trim()) {
       return [];
@@ -294,19 +350,24 @@ export async function detectOrphanContainers(): Promise<OrphanContainer[]> {
       .trim()
       .split("\n")
       .map(line => {
-        const [containerId, containerName, image, status] = line.split("|");
-        // Parse container name: dc-panel_${app.id}_${service.name}
-        const match = containerName!.match(/^dc-panel_([^_]+)_(.+)$/);
-        if (!match) return null;
+        try {
+          const container = JSON.parse(line);
+          // Parse container name: dc-panel_${app.id}_${service.name}
+          const match = container.Names.match(/^dc-panel_([^_]+)_(.+)$/);
+          if (!match) return null;
 
-        return {
-          containerId,
-          containerName,
-          image,
-          status,
-          appId: match[1],
-          serviceName: match[2],
-        };
+          return {
+            containerId: container.ID,
+            containerName: container.Names,
+            image: container.Image,
+            status: container.Status,
+            appId: match[1],
+            serviceName: match[2],
+          };
+        } catch {
+          // Skip malformed JSON lines
+          return null;
+        }
       })
       .filter((c): c is OrphanContainer => c !== null);
 
@@ -333,7 +394,7 @@ export async function detectOrphanContainers(): Promise<OrphanContainer[]> {
 
     return orphans;
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    const errorMessage = (error as ExecaError).stderr || (error as Error).message || "Unknown error";
     throw new Error(`Failed to detect orphan containers: ${errorMessage}`);
   }
 }
@@ -350,16 +411,19 @@ export async function removeOrphanContainers(
 
   try {
     // Stop and remove containers
-    const containerList = containerIds.join(" ");
-    await execAsync(`docker stop ${containerList}`);
-    await execAsync(`docker rm ${containerList}`);
+    await execa("docker", ["stop", ...containerIds], {
+      timeout: 60000, // 1 min timeout for stopping
+    });
+    await execa("docker", ["rm", ...containerIds], {
+      timeout: 30000, // 30 sec timeout for removal
+    });
 
     return {
       success: true,
       removed: containerIds,
     };
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    const errorMessage = (error as ExecaError).stderr || (error as Error).message || "Unknown error";
     throw new Error(`Failed to remove orphan containers: ${errorMessage}`);
   }
 }
