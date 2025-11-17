@@ -48,6 +48,65 @@ export function fetchAppLogs(appId: string) {
   return $fetch(`/api/apps/${appId}/logs`)
 }
 
+export function useAppLogsStream(appId: string) {
+  const logs = ref<string[]>([]);
+  const isConnected = ref(false);
+  const error = ref<string | null>(null);
+  let eventSource: EventSource | null = null;
+
+  const connect = () => {
+    if (eventSource) {
+      return;
+    }
+
+    error.value = null;
+    const url = `/apps/${appId}/logs`;
+
+    eventSource = new EventSource(url);
+
+    eventSource.onopen = () => {
+      isConnected.value = true;
+    };
+
+    eventSource.onmessage = (event) => {
+      if (event.data) {
+        logs.value.push(event.data);
+      }
+    };
+
+    eventSource.onerror = () => {
+      isConnected.value = false;
+      error.value = "Connection lost. Retrying...";
+      disconnect();
+    };
+  };
+
+  const disconnect = () => {
+    if (eventSource) {
+      eventSource.close();
+      eventSource = null;
+      isConnected.value = false;
+    }
+  };
+
+  const clear = () => {
+    logs.value = [];
+  };
+
+  onUnmounted(() => {
+    disconnect();
+  });
+
+  return {
+    logs: readonly(logs),
+    isConnected: readonly(isConnected),
+    error: readonly(error),
+    connect,
+    disconnect,
+    clear,
+  };
+}
+
 export function fetchAppDeploymentStatus(appId: string) {
   return $fetch(`/api/apps/${appId}/deployment-status`)
 }

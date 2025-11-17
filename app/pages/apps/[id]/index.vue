@@ -187,6 +187,15 @@ const nodeTypes = {
             Stop
           </UButton>
 
+          <UButton
+            color="neutral"
+            variant="subtle"
+            icon="i-lucide-scroll-text"
+            :to="`/apps/${appId}/logs`"
+          >
+            Logs
+          </UButton>
+
           <CanvasServiceCreateButton :app-id="appId" @success="handleServiceSuccess" />
         </div>
       </div>
