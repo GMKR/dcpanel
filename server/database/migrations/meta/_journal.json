@@ -29,6 +29,13 @@
       "when": 1763352069603,
       "tag": "0003_clever_rogue",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1763352825225,
+      "tag": "0004_aberrant_black_crow",
+      "breakpoints": true
     }
   ]
 }
