@@ -57,17 +57,12 @@ async function updateAppStatus(
   appId: string,
   status: "idle" | "deploying" | "running" | "stopping" | "stopped" | "failed",
   error?: string,
-  deploymentHash?: string
 ) {
   await db
     .update(tables.apps)
     .set({
       status,
       lastError: error || null,
-      ...(status === "running" ? {
-        lastDeployedAt: new Date().toISOString(),
-        lastDeployedHash: deploymentHash,
-      } : {}),
     })
     .where(eq(tables.apps.id, appId));
 }
@@ -144,7 +139,7 @@ export async function deployApp(appId: string): Promise<{ success: true; message
     if (stderr) console.error("Docker compose stderr:", stderr);
 
     // 13. Mark deployment as active
-    await markDeploymentActive(appId, deploymentHistoryId, deploymentHistory.deploymentHash);
+    await markDeploymentActive(appId, deploymentHistoryId);
 
     return {
       success: true,

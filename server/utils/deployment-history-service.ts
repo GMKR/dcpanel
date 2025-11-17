@@ -132,19 +132,8 @@ export async function createDeploymentVersion(
   const stableJson = stringify(configSnapshot) || "";
   const deploymentHash = createHash("sha256").update(stableJson, "utf-8").digest("hex");
 
-  // Check if this exact config was already deployed
-  const existingVersion = await db.query.deploymentHistory.findFirst({
-    where: and(
-      eq(tables.deploymentHistory.appId, app.id),
-      eq(tables.deploymentHistory.deploymentHash, deploymentHash),
-    ),
-  });
-
-  if (existingVersion) {
-    throw new Error(
-      `This configuration is already deployed as version ${existingVersion.version}`,
-    );
-  }
+  // Note: We don't prevent duplicate deployments - users should be able to redeploy
+  // The hash is useful for tracking and comparing configurations, but not blocking
 
   // Get next version number
   const latestVersion = await db.query.deploymentHistory.findFirst({
@@ -253,13 +242,12 @@ export async function markDeploymentActive(
     })
     .where(eq(tables.deploymentHistory.id, deploymentHistoryId));
 
-  // Update app
+  // Update app - activeDeploymentHistoryId contains all deployment info (hash, timestamp, etc)
   await db
     .update(tables.apps)
     .set({
       activeDeploymentHistoryId: deploymentHistoryId,
       status: "running",
-      lastDeployedAt: new Date().toISOString(),
     })
     .where(eq(tables.apps.id, appId));
 }

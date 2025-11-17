@@ -8,9 +8,7 @@ export const apps = sqliteTable('apps', {
   name: text().notNull(),
   description: text(),
   status: text().notNull().$type<AppStatus>().default('idle'),
-  activeDeploymentHistoryId: text(), // Reference to currently active deployment
-  lastDeployedAt: text(),
-  lastDeployedHash: text(),
+  activeDeploymentHistoryId: text(), // Reference to currently active deployment (contains hash + timestamp)
   lastError: text(),
   ...timestamps
 })

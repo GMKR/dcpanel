@@ -98,6 +98,7 @@ export async function checkForUndeployedChanges(appId: string): Promise<{
           routes: true,
         },
       },
+      activeDeployment: true,
     },
   });
 
@@ -106,7 +107,7 @@ export async function checkForUndeployedChanges(appId: string): Promise<{
   }
 
   const currentHash = generateDeploymentHash(app as AppWithServices);
-  const deployedHash = app.lastDeployedHash || null;
+  const deployedHash = app.activeDeployment?.deploymentHash || null;
 
   return {
     hasChanges: currentHash !== deployedHash,
